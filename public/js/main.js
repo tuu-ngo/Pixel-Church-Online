@@ -146,13 +146,17 @@ const NODES = {
   altarSideR: [648, 250], altarFront: [576, 250], ambo: [488, 232], communion: [576, 270], aisleTop: [576, 300],
   narthex: [576, 608], door: [576, 664], plaza: [576, 698], plazaE: [800, 698], sacOutDoor: [808, 282], sacOutIn: [808, 248],
   confess: [424, 606], lectorSeat: [536, 331], serverL: [512, 214], serverR: [676, 226],
-  officeDoor: [928, 488], officeIn: [928, 440], office: [952, 378],
+  officeDoor: [928, 488], officeIn: [928, 440], office: [952, 378], officePath: [928, 698],
+  ringE: [648, 744], southE: [648, 880], gateIn: [568, 880], gateOut: [568, 1000], hallDoor: [960, 880], hallIn: [952, 830],
+  westPath: [300, 690], grottoPath: [160, 690], grottoN: [160, 300],
 };
 const EDGES = [['sacIn', 'sacDoorIn'], ['sacDoorIn', 'sacDoorOut'], ['sacDoorOut', 'chair'], ['chair', 'altarBackR'], ['altarBackR', 'altarBack'],
   ['altarBackR', 'altarSideR'], ['altarSideR', 'altarFront'], ['altarFront', 'ambo'], ['altarFront', 'communion'], ['communion', 'aisleTop'],
   ['aisleTop', 'narthex'], ['narthex', 'door'], ['door', 'plaza'], ['plaza', 'plazaE'], ['plazaE', 'sacOutDoor'], ['sacOutDoor', 'sacOutIn'], ['sacOutIn', 'sacIn'],
   ['narthex', 'confess'], ['aisleTop', 'lectorSeat'], ['altarBack', 'serverL'], ['altarBackR', 'serverR'], ['sacDoorOut', 'serverR'],
-  ['plazaE', 'officeDoor'], ['officeDoor', 'officeIn'], ['officeIn', 'office'], ['ambo', 'serverL']];
+  ['plazaE', 'officePath'], ['officePath', 'officeDoor'], ['officeDoor', 'officeIn'], ['officeIn', 'office'], ['ambo', 'serverL'],
+  ['plaza', 'ringE'], ['ringE', 'southE'], ['southE', 'gateIn'], ['gateIn', 'gateOut'], ['southE', 'hallDoor'], ['hallDoor', 'hallIn'],
+  ['plaza', 'westPath'], ['westPath', 'grottoPath'], ['grottoPath', 'grottoN']];
 const ADJ = {}; for (const [a, b] of EDGES) { (ADJ[a] = ADJ[a] || []).push(b); (ADJ[b] = ADJ[b] || []).push(a); }
 function route(from, to) {
   if (from === to) return [];
@@ -180,10 +184,168 @@ const vendor = mkNPC({ name: 'Bà Tư', role: 'vendor', look: { kind: 'old', ski
 const beggar = mkNPC({ name: 'Ông lão', role: 'beggar', pose: 'sit', look: { kind: 'old', skin: SKINS[3], hair: '#a0a0a8', hairStyle: 3, top: '#7a6a5a', bottom: '#5a4a3a' }, x: 488, y: 972, talk: NPC_LINES.beggar, hidden: true });
 const guard = mkNPC({ name: 'Chú giữ xe', role: 'guard', look: { kind: 'normal', skin: SKINS[3], hair: '#1a1420', hairStyle: 0, top: '#3f9a4a', bottom: '#2b2b33' }, x: 272, y: 958, talk: ['Xe con giữ ở đây, cứ yên tâm đi lễ nha.', 'Lễ Chúa Nhật đông lắm, nhớ đến sớm.'] });
 const choirNPC = [], kids = [], choirPractice = [];
-for (let i = 0; i < 5; i++) choirNPC.push(mkNPC({ name: '', role: 'choir', look: Object.assign(randomLook(Math.random), { kind: 'choir', top: '#3a5aa0' }), x: T16(25) + 10 + i * 11, y: T16(12) + 9, dir: 'right', hidden: true }));
+for (let i = 0; i < 5; i++) choirNPC.push(mkNPC({ name: '', role: 'choir', speed: 38, look: Object.assign(randomLook(Math.random), { kind: 'choir', top: '#3a5aa0' }), x: T16(25) + 10 + i * 11, y: T16(12) + 9, dir: 'right', hidden: true }));
 for (let i = 0; i < 6; i++) kids.push(mkNPC({ name: '', role: 'kid', look: Object.assign(randomLook(Math.random), { kind: 'kid' }), x: T16(i < 3 ? 54 : 62) + 8 + (i % 3) * 14, y: T16(46) + 6, dir: 'up', pose: 'sit', hidden: true, talk: NPC_LINES.kid }));
 for (let i = 0; i < 6; i++) choirPractice.push(mkNPC({ name: '', role: 'choirp', look: Object.assign(randomLook(Math.random), { kind: 'choir', top: '#3a5aa0' }), x: T16(61) + i * 14, y: T16(43) + 4, dir: 'up', hidden: true, talk: ['Tập lại đoạn điệp khúc nha!', 'Giọng bè trầm đâu rồi?'] }));
 let oldLady = null;
+[...choirNPC, ...kids, ...choirPractice].forEach(n => { n.homeX = n.x; n.homeY = n.y; });
+
+/* Người làm việc trong giáo xứ: đi bộ từ cổng vào chỗ làm, hết giờ đi bộ về (không hiện ra / biến mất tại chỗ) */
+const GATE_IN = [[568, 1000], [568, 880], [648, 880], [648, 744], [576, 744], [576, 698], [576, 664], [576, 610]];
+const TO_SAC = [[568, 1000], [568, 880], [648, 880], [648, 744], [800, 698], [808, 282], [808, 248], [808, 214]];
+const TO_HALL = [[568, 1000], [568, 880], [960, 880], [952, 836]];
+const TO_OFFICE = [[568, 1000], [568, 880], [648, 880], [648, 744], [800, 698], [928, 698], [928, 488], [928, 440], [952, 378]];
+const rev = a => a.slice().reverse();
+function shiftNPC(n, on, pathIn, onReady, canLeave, pathOut, late) {
+  if (on) {
+    if ((!n.st || n.st === 'off') && late) {   // vào game khi ca đã bắt đầu lâu: đã có mặt sẵn
+      const q = pathIn[pathIn.length - 1]; n.st = 'on'; n.hidden = false; n.x = q[0]; n.y = q[1]; n.route = []; if (onReady) onReady(n);
+    } else if (!n.st || n.st === 'off') { n.st = 'in'; n.hidden = false; n.x = pathIn[0][0]; n.y = pathIn[0][1]; walk(n, pathIn.slice(1), () => { n.st = 'on'; if (onReady) onReady(n); }); }
+  } else if (n.st === 'on' && (!canLeave || canLeave(n))) {
+    n.st = 'out'; n.tool = null; walk(n, pathOut ? pathOut(n) : rev(pathIn), () => { n.st = 'off'; n.hidden = true; });
+  }
+  return n.st === 'on';
+}
+
+/* Kịch bản hành động: [{to:[x,y]} | {walk:[...]} | {wait:s, dir, pose, say, tool, sweep, chant} | {fn}] */
+function clearLine(ax, ay, bx, by) {
+  const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 6);
+  for (let i = 2; i < n - 1; i++) if (solidAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)) return false;
+  return true;
+}
+function pathTo(fx, fy, x, y) {
+  if (clearLine(fx, fy, x, y)) return [[x, y]];
+  const a = nearestNode(fx, fy), b = nearestNode(x, y);
+  return [NODES[a].slice()].concat(route(a, b).map(k => NODES[k].slice()), [[x, y]]);
+}
+function runScript(n, steps) { n.script = steps; n.waitT = 0; }
+function scriptTick(n, dt) {
+  if (!n.script || n.route.length) return;
+  if (n.waitT > 0) {
+    n.waitT -= dt;
+    if (n.sweep && Math.random() < dt * .6) { const l = S.leaves.find(l => dist(l.x, l.y, n.x, n.y) < 18); if (l) S.leaves.splice(S.leaves.indexOf(l), 1); }
+    if (n.chant && Math.random() < dt * .12) say(n, pick(CHANT), 2.6);
+    return;
+  }
+  const st = n.script.shift(); if (!st) { n.script = null; n.sweep = false; n.chant = false; return; }
+  if ('tool' in st) n.tool = st.tool;
+  if (st.to) n.route = pathTo(n.x, n.y, st.to[0], st.to[1]);
+  if (st.walk) n.route = st.walk.map(q => q.slice());
+  if (st.wait) n.waitT = st.wait;
+  if (st.dir) n.dir = st.dir;
+  if (st.pose) n.pose = st.pose;
+  if (st.say) say(n, st.say, st.sayT || 3);
+  n.sweep = !!st.sweep; n.chant = !!st.chant;
+  if (st.fn) st.fn(n);
+}
+
+const sacristan = mkNPC({ name: 'Ông Từ Tâm', role: 'sacristan', speed: 30, look: { kind: 'normal', skin: SKINS[3], hair: '#a0a0a8', hairStyle: 3, top: '#6a7a8a', bottom: '#3a3450' }, x: 790, y: 232, talk: NPC_LINES.sacristan });
+const gardener = mkNPC({ name: 'Chú Ba làm vườn', role: 'gardener', speed: 28, look: { kind: 'normal', skin: SKINS[4], hair: '#1a1420', hairStyle: 0, top: '#5a7a3a', bottom: '#5a4a3a' }, x: 568, y: 1000, hidden: true, talk: NPC_LINES.gardener });
+const visitors = [0, 1].map(() => mkNPC({ name: '', role: 'visitor', speed: 26, x: 568, y: 1000, hidden: true, talk: NPC_LINES.visitor }));
+const playKids = [0, 1, 2].map(() => mkNPC({ name: '', role: 'playkid', speed: 50, look: Object.assign(randomLook(Math.random), { kind: 'kid' }), x: 960, y: 880, hidden: true, talk: NPC_LINES.playkid }));
+const pilgrims = [];
+const SWEEP_PTS = [[470, 712], [690, 712], [520, 760], [640, 760], [470, 870], [700, 872], [600, 860], [760, 712], [420, 700], [730, 760]];
+const BEDS = [[[460, 762], 'up'], [[520, 800], 'right'], [[632, 800], 'left'], [[700, 826], 'down'], [[400, 904], 'down'], [[780, 904], 'down']];
+const PLAY_PTS = [[470, 720], [690, 720], [620, 780], [520, 780], [470, 850], [700, 860], [600, 880], [400, 800], [760, 760], [880, 720]];
+const VISIT = [
+  { p: [970, 512], d: 'up', say: ['Để xem tuần này giáo xứ có gì…', 'À, thứ Bảy có dọn vệ sinh nhà thờ.'] },
+  { p: [576, 812], d: 'up', say: ['Lạy Thánh Tâm Chúa Giêsu, con tin cậy Chúa.'] },
+  { p: [712, 806], d: 'up', say: ['Hang đá làm đẹp quá!'] },
+  { p: [432, 760], d: 'down', pose: 'sit' }, { p: [784, 824], d: 'down', pose: 'sit' },
+  { p: [672, 972], d: 'up', say: ['Bà Tư ơi, cho con xâu chuỗi.', 'Cuốn sách kinh này bao nhiêu vậy bà?'] },
+];
+const GROTTO_SPOTS = [[126, 228], [146, 228], [166, 228], [126, 260], [146, 260], [166, 260]];
+function spawnPilgrim(group, i = 0) {
+  const used = new Set(pilgrims.map(n => n.spot));
+  const spot = GROTTO_SPOTS.find(q => !used.has(q)); if (!spot) return;
+  const look = group ? { kind: 'old', skin: pick(SKINS), hair: '#a0a0a8', hairStyle: 2, top: pick(['#7a5a8a', '#5a6a8a', '#8a5a4a', '#f7f3ea']), bottom: '#2b2b33' } : randomLook(Math.random);
+  const n = mkNPC({ role: 'pilgrim', look, x: 568 + i * 8, y: 1000 + i * 6, speed: group ? 20 : 30, talk: group ? NPC_LINES.rosaryGroup : NPC_LINES.pilgrim });
+  n.spot = spot; pilgrims.push(n);
+  runScript(n, [{ to: spot }, { wait: group ? rnd(70, 90) : rnd(16, 30), pose: 'kneel', dir: 'up', chant: group }, { pose: 'stand', wait: .8, fn: q => {
+    if (Math.random() < .5) { const id = Math.random() < .5 ? 'candlesG1' : 'candlesG2', sl = S.candles[id] = S.candles[id] || []; sl[(Math.random() * 6) | 0] = S.clock + rnd(60, 160); say(q, '✝', 1.2); }
+  } }, { to: [568, 1004] }, { fn: q => { pilgrims.splice(pilgrims.indexOf(q), 1); removeNPC(q); } }]);
+}
+function updateLife(m, dt) {
+  const inMass = S.plan.masses.some(ma => m >= ma.start - 8 && m < ma.end + 2);
+  // ông từ: thắp nến trước lễ, quét sân, đứng cuối nhà thờ trong lễ
+  const n = sacristan;
+  if (!n.script && !n.route.length) {
+    const pre = S.plan.masses.find(ma => m >= ma.start - 22 && m < ma.start - 8);
+    if (pre && n.litFor !== S.dayIdx + ':' + pre.start) {
+      n.litFor = S.dayIdx + ':' + pre.start;
+      runScript(n, [{ to: [620, 200], tool: 'taper' }, { wait: 2.5, dir: 'up' }, { walk: [[536, 200]] }, { wait: 2.5, dir: 'up' }, { tool: null, wait: .4 }]);
+    } else if (inMass) { if (dist(n.x, n.y, 604, 606) > 3) runScript(n, [{ to: [604, 606], tool: null }, { wait: .5, dir: 'up' }]); else n.dir = 'up'; }
+    else if ((m >= 480 && m < 660) || (m >= 840 && m < 1000)) runScript(n, [{ to: pick(SWEEP_PTS), tool: 'broom' }, { wait: rnd(4, 9), sweep: true, dir: pick(['left', 'right', 'down']) }]);
+    else if (dist(n.x, n.y, 790, 232) > 3) runScript(n, [{ to: [790, 232], tool: null }, { wait: .5, dir: 'down' }]);
+  }
+  // chú làm vườn tưới hoa
+  const gw = (m >= 450 && m < 630) || (m >= 900 && m < 990);
+  if (gw && gardener.hidden) { gardener.hidden = false; gardener.x = 568; gardener.y = 1000; gardener.script = null; }
+  if (!gardener.hidden && !gardener.script && !gardener.route.length) {
+    if (gw) { const [q, d] = pick(BEDS); runScript(gardener, [{ to: q, tool: null }, { wait: rnd(5, 10), dir: d, tool: 'can' }]); }
+    else runScript(gardener, [{ to: [568, 1004], tool: null }, { fn: q => { q.hidden = true; } }]);
+  }
+  // khách tham quan
+  visitors.forEach((v, i) => {
+    const win = m >= 540 + i * 50 && m < 1000 - i * 40 && !inMass;
+    if (win && v.hidden && Math.random() < dt * .02) { v.hidden = false; v.x = 568; v.y = 1000; v.look = randomLook(Math.random); v.todo = 3 + (Math.random() * 2 | 0); v.script = null; }
+    if (v.hidden || v.script || v.route.length) return;
+    if (v.todo-- > 0 && win) { const a = pick(VISIT); runScript(v, [{ to: a.p }, { wait: rnd(5, 12), dir: a.d, pose: a.pose || 'stand', say: a.say && Math.random() < .6 ? pick(a.say) : null }, { pose: 'stand' }]); }
+    else runScript(v, [{ to: [568, 1004] }, { fn: q => { q.hidden = true; } }]);
+  });
+  // thiếu nhi chơi ở sân sau giờ giáo lý
+  const play = (m >= 636 && m < 700) || (m >= 1000 && m < 1044);
+  playKids.forEach((k, i) => {
+    if (play && k.hidden) { k.hidden = false; k.x = 952 + i * 8; k.y = 880; k.script = null; }
+    if (k.hidden || k.script || k.route.length) return;
+    if (play) runScript(k, [{ to: pick(PLAY_PTS) }, { wait: rnd(.3, 1.6), say: Math.random() < .2 ? pick(NPC_LINES.playkid) : null }]);
+    else runScript(k, [{ to: [568, 1004] }, { fn: q => { q.hidden = true; } }]);
+  });
+  // khách hành hương hang đá; nhóm các bà lần chuỗi lúc 16:00
+  if (!inMass && m >= 480 && m < 1020 && pilgrims.length < 2 && Math.random() < dt * .012) spawnPilgrim(false);
+  if (m >= 960 && m < 963 && S._rosaryDay !== S.dayIdx) { S._rosaryDay = S.dayIdx; for (let i = 0; i < 3; i++) spawnPilgrim(true, i); }
+}
+
+/* Chim bồ câu ở quảng trường (bay khi lại gần) và bướm trên bồn hoa */
+const doves = Array.from({ length: 8 }, (_, i) => { const hx = 520 + Math.random() * 120, hy = 704 + Math.random() * 30; return { hx, hy, x: hx, y: hy, z: 0, st: 'peck', t: Math.random() * 3, dir: Math.random() < .5 ? -1 : 1, peck: 0 }; });
+const butterflies = [[440, 740], [576, 790], [712, 846], [400, 925], [780, 925], [160, 270]].map(([cx, cy], i) => ({ cx, cy, ph: i * 1.7, c: ['#ffffff', '#ffd84a', '#ff9a3c', '#c78bff', '#9fd2ee', '#ffffff'][i] }));
+function updateCritters(dt) {
+  for (const d of doves) {
+    d.t -= dt;
+    const pd = S.started ? dist(d.x, d.y, player.x, player.y) : 999;
+    if (S.night > .4 && d.st !== 'gone') { d.st = 'gone'; d.t = 30; continue; }
+    if (d.st === 'peck') {
+      const near = Math.min(pd, ...npcs.filter(n => !n.hidden && n.moving && Math.abs(n.y - d.y) < 30).map(n => dist(d.x, d.y, n.x, n.y)));
+      if (near < 22) { d.st = 'fly'; const a = Math.random() * Math.PI * 2; d.vx = Math.cos(a) * 60; d.vy = -30 - Math.random() * 30; d.t = rnd(2.5, 4); if (pd < 40) SFX.flap && SFX.flap(); continue; }
+      if (d.t <= 0) { d.t = rnd(.4, 2); if (Math.random() < .5) { d.tx = clamp(d.x + rnd(-12, 12), d.hx - 40, d.hx + 40); d.ty = clamp(d.y + rnd(-8, 8), d.hy - 14, d.hy + 18); } else d.peck = .35; }
+      if (d.tx !== undefined) { const dx = d.tx - d.x, dy = d.ty - d.y, l = Math.hypot(dx, dy); if (l > .6) { d.x += dx / l * 16 * dt; d.y += dy / l * 16 * dt; d.dir = dx < 0 ? -1 : 1; } else d.tx = undefined; }
+      if (d.peck > 0) d.peck -= dt;
+    } else if (d.st === 'fly') { d.x += d.vx * dt; d.y += d.vy * dt * .5; d.z += 34 * dt; d.dir = d.vx < 0 ? -1 : 1; if (d.t <= 0) { d.st = 'gone'; d.t = rnd(8, 20); } }
+    else if (d.st === 'gone') { if (d.t <= 0 && S.night < .3 && dist(d.hx, d.hy, player.x, player.y) > 100) { d.st = 'land'; d.x = d.hx + rnd(-30, 30); d.y = d.hy + rnd(-10, 14); d.z = 60; } }
+    else if (d.st === 'land') { d.z -= 45 * dt; if (d.z <= 0) { d.z = 0; d.st = 'peck'; d.t = 1; } }
+  }
+}
+function drawDove(g, d, t) {
+  if (d.st === 'gone') return;
+  const x = Math.round(d.x), y = Math.round(d.y), z = Math.round(d.z), fl = d.dir < 0;
+  const P = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(fl ? x - a - w + 1 : x + a, y + b, w, h); };
+  if (z > 0) { g.fillStyle = 'rgba(24,14,36,.2)'; g.fillRect(x - 2, y, 4, 1); }
+  const by = -3 - z;
+  P('#2a2434', -3, by - 1, 7, 4); P('#d8d8e2', -2, by, 5, 2); P('#9a9aaa', -2, by + 1, 3, 1);
+  const hd = d.st === 'peck' && d.peck > 0 ? 1 : 0;
+  P('#2a2434', 2, by - 2 + hd, 3, 3); P('#b8b8c8', 3, by - 1 + hd, 1, 1); P('#7a9a8a', 2, by + hd, 1, 1); P('#e8a050', 4, by + hd, 1, 1);
+  if (z > 0) { const up = Math.sin(t * 22 + d.hx) > 0; if (up) { P('#2a2434', -1, by - 4, 3, 3); P('#e8e8f0', 0, by - 3, 1, 2); } else { P('#2a2434', -1, by + 2, 3, 3); P('#e8e8f0', 0, by + 3, 1, 1); } }
+  else P('#e8a050', 0, by + 3, 1, 1);
+}
+function drawButterflies(g, t) {
+  if (S.night > .3) return;
+  for (const b of butterflies) {
+    const x = Math.round(b.cx + Math.sin(t * .6 + b.ph) * 16 + Math.sin(t * 1.9 + b.ph) * 4), y = Math.round(b.cy + Math.sin(t * 1.1 + b.ph * 2) * 8 - 8);
+    const o = Math.sin(t * 18 + b.ph) > 0;
+    g.fillStyle = '#2a2434'; g.fillRect(x, y, 1, 2);
+    g.fillStyle = b.c; if (o) { g.fillRect(x - 2, y - 1, 2, 2); g.fillRect(x + 1, y - 1, 2, 2); } else { g.fillRect(x - 1, y, 1, 2); g.fillRect(x + 1, y, 1, 2); }
+  }
+}
 
 /* ------------------------------------------------------------------ input */
 const keys = {};
@@ -305,7 +467,11 @@ function findTarget() {
   for (const n of npcs) if (!n.hidden && n.state !== 'seated' && (n.talk || n.role === 'old' || n.role === 'priest')) consider({ kind: 'npc', n, label: 'Nói chuyện với ' + (n.name || 'giáo dân') }, dist(px, py, n.x, n.y), 18);
   if (S.massPhase && S.massPhase.communion) consider({ kind: 'communion', label: 'Lên nhận Mình Thánh / xin phép lành' }, dist(px, py, priest.x, priest.y + 14), 18);
   for (const l of S.leaves) consider({ kind: 'leaf', l, label: 'Quét lá' }, dist(px, py, l.x, l.y), 14);
-  if (!player.seat && inChurch()) { const s = seatNear(px, py, 20); if (s) consider({ kind: 'seat', s, label: 'Vào ghế ngồi' }, 0, 20); }
+  if (!player.seat && inChurch()) {
+    const s = seatNear(px, py, 20);
+    if (s) consider({ kind: 'seat', s, label: 'Vào ghế ngồi' }, 0, 20);
+    else if (!best && py > T16(19) && py < T16(36) && seatNear(px, py, 40) === null && seats.some(q => Math.abs(q.y - 4 - py) < 24 && Math.abs(q.x - px) < 40)) best = { kind: 'seathint', label: 'Ghế quanh đây đã kín — tìm chỗ trống' };
+  }
   if (player.seat) best = { kind: 'leave', label: 'Ra khỏi hàng ghế' };
   if (player.bench) best = { kind: 'unbench', label: 'Đứng dậy' };
   return best;
@@ -316,6 +482,13 @@ function interact() {
   if (t.kind === 'leave') return leaveSeat();
   if (t.kind === 'unbench') { player.bench = null; player.pose = 'stand'; return; }
   if (t.kind === 'seat') return sitAt(t.s);
+  if (t.kind === 'seathint') {
+    const s = seatNear(player.x, player.y, 2000);
+    if (!s) { toast('Nhà thờ đã kín chỗ. Bạn có thể đứng hoặc quỳ ở cuối nhà thờ.', 'warn'); return; }
+    S.seatMark = { x: s.x, y: s.y, t: 7 };
+    toast('Còn chỗ trống ở hàng ghế thứ ' + (PEW_ROWS.indexOf(s.row) + 1) + (s.side === 'L' ? ' bên trái' : ' bên phải') + ' (mũi tên vàng).');
+    return;
+  }
   if (t.kind === 'leaf') { S.leaves.splice(S.leaves.indexOf(t.l), 1); P.daily.leaves++; P.charity += 1; SFX.blip(true); toast('🍂 Quét lá sân nhà thờ (' + P.daily.leaves + '/6)'); if (P.daily.leaves >= 6) qAdd('charity'); return; }
   if (t.kind === 'communion') return communionDialog();
   if (t.kind === 'npc') return talkTo(t.n);
@@ -324,6 +497,7 @@ function interact() {
 
 /* ------------------------------------------------------------------ hành động với đồ vật */
 const ACTS = {
+  cat(p) { p.pet = 3; emote('😊'); SFX.blip(true); toast('🐱 Chú mèo của ông từ dụi đầu vào tay bạn: «Meo~»'); P.peace = Math.min(100, P.peace + 1); },
   holywater() {
     emote('✝'); setBubble(PRAYERS.sign, 3); P.peace = Math.min(100, P.peace + 2); qAdd('holywater');
   },
@@ -541,14 +715,8 @@ function updateSchedule(dt) {
   for (const a of [720, 1080]) { const k = S.dayIdx + ':A' + a; if (m >= a + 15 && m < a + 16 && S._ang !== k) { S._ang = k; if (!P.daily.angelusDone[a]) { SFX.angelus(); S.bellSwing = 14; toast('🔔 Chuông Truyền Tin (' + hhmm(a) + ')'); } } }
   // ---- giải tội
   S.confessionOpen = (m >= 380 && m < 415) || (m >= 1005 && m < 1045);
-  // ---- người làm việc
-  secretary.hidden = !((m >= 450 && m < 690) || (m >= 810 && m < 1020));
-  sister.hidden = !(m >= 510 && m < 645);
-  kids.forEach(k => k.hidden = !(m >= 535 && m < 632));
-  choirPractice.forEach(k => k.hidden = !(m >= 895 && m < 995));
-  beggar.hidden = !(m >= 390 && m < 1110);
-  const massNear = plan.masses.some(ma => m >= ma.start - 12 && m < ma.end + 3);
-  choirNPC.forEach(c => { c.hidden = !massNear; c.pose = S.massPhase ? (S.massPhase.pose === 'stand' ? 'stand' : 'sit') : 'sit'; });
+  // ---- người làm việc (đi bộ vào / ra)
+  updateShifts(m);
   // ---- linh mục
   let goal = 'sacIn';
   if (S.confessionOpen) goal = 'confess';
@@ -560,16 +728,7 @@ function updateSchedule(dt) {
   const vestOn = !!(S.mass || plan.masses.some(ma => m >= ma.start - 5 && m < ma.start));
   priest.look = Object.assign({}, PRIEST_LOOK, { vest: vestOn ? (S.lit.hex === '#f4efe6' ? '#e8c45a' : S.lit.hex) : '#f7f3ea' });
   priest.pose = (S.massPhase && priest.goal === 'chair' && !priest.route.length && S.massPhase.pose === 'sit') ? 'sit' : 'stand';
-  // ---- người đọc sách & lễ sinh
-  const lecGoal = S.massPhase && S.massPhase.lector && priest.goal !== 'ambo' ? 'ambo' : 'lectorSeat';
-  lector.hidden = !S.mass; goNode(lector, lecGoal);
-  if (!lector.route.length && lector.goal === 'lectorSeat') { lector.pose = S.massPhase ? (S.massPhase.pose === 'stand' ? 'stand' : S.massPhase.pose) : 'sit'; lector.dir = 'up'; } else if (!lector.route.length) { lector.pose = 'stand'; lector.dir = 'down'; }
-  servers.forEach((s, i) => {
-    const on = !!S.mass || plan.masses.some(ma => m >= ma.start - 5 && m < ma.start);
-    s.hidden = !on && !s.route.length && s.node === 'sacIn'; goNode(s, on ? (i ? 'serverR' : 'serverL') : 'sacIn');
-    if (!s.route.length && on) { s.dir = i ? 'left' : 'right'; s.pose = S.massPhase && S.massPhase.pose === 'kneel' && S.massPhase.id !== 'communion' ? 'kneel' : 'stand'; }
-  });
-  usher.hidden = !S.mass;
+  updateLife(m, dt);
   // ---- giáo dân đến lễ
   spawnParishioners(m);
   // ---- lá rụng
@@ -579,6 +738,41 @@ function updateSchedule(dt) {
   }
   // ---- nến của NPC
   if (Math.random() < dt * .03) { const cp = pick(props.filter(p => p.k === 'candles')); const sl = S.candles[cp.id] = S.candles[cp.id] || []; const i = (Math.random() * 6) | 0; if (!(sl[i] > S.clock)) sl[i] = S.clock + rnd(60, 160); }
+}
+
+function updateShifts(m) {
+  const plan = S.plan, any = (a, b) => plan.masses.some(ma => m >= ma.start + a && m < ma.end + b);
+  const W = (a, b) => m >= a && m < b, L = (a, b) => m >= a + 3 && m < b;   // L: ca đã bắt đầu từ lâu
+  shiftNPC(secretary, W(450, 690) || W(810, 1020), TO_OFFICE, n => { n.dir = 'down'; }, null, null, L(450, 690) || L(810, 1020));
+  shiftNPC(sister, W(505, 645), TO_HALL.concat([[968, 700], [968, 652]]), n => { n.dir = 'down'; }, null, null, L(505, 645));
+  kids.forEach((k, i) => shiftNPC(k, W(524 + i * .8, 634 + i * .5), TO_HALL.concat([[952, 756], [k.homeX, 756], [k.homeX, k.homeY]]), n => { n.pose = 'sit'; n.dir = 'up'; }, null, null, L(524 + i * .8, 634)));
+  choirPractice.forEach((k, i) => shiftNPC(k, W(888 + i * .7, 995 + i * .4), TO_HALL.concat([[952, 704], [k.homeX, 704], [k.homeX, k.homeY]]), n => { n.dir = 'up'; }, null, null, L(888 + i * .7, 995)));
+  shiftNPC(beggar, W(390, 1110), [[568, 1004], [500, 990], [488, 972]], n => { n.pose = 'sit'; n.dir = 'down'; }, null, null, L(390, 1110));
+  // ca đoàn: vào từ cửa chính, lên cung thánh, ngồi ghế dài cạnh đàn organ
+  choirNPC.forEach((c, i) => {
+    const p = GATE_IN.concat([[576, 300], [512, 262], [512, 214], [c.homeX, 214], [c.homeX, c.homeY]]);
+    if (shiftNPC(c, any(-44 + i * .6, 2 + i * .4), p, n => { n.dir = 'right'; }, null, null, any(-8, 0)) && !c.route.length) { c.pose = S.massPhase ? (S.massPhase.pose === 'stand' ? 'stand' : 'sit') : 'sit'; c.dir = 'right'; }
+  });
+  // người đọc sách
+  const lecIn = GATE_IN.concat([[576, 312], [536, 312], [536, 331]]);
+  if (shiftNPC(lector, any(-34, 2), lecIn, n => { n.node = 'lectorSeat'; n.goal = 'lectorSeat'; }, n => n.goal === 'lectorSeat' && !n.route.length, () => rev(lecIn), any(-6, 0))) {
+    const lecGoal = S.massPhase && S.massPhase.lector && priest.goal !== 'ambo' ? 'ambo' : 'lectorSeat';
+    goNode(lector, lecGoal);
+    if (!lector.route.length && lector.goal === 'lectorSeat') { lector.pose = S.massPhase ? (S.massPhase.pose === 'stand' ? 'stand' : S.massPhase.pose) : 'sit'; lector.dir = 'up'; } else if (!lector.route.length) { lector.pose = 'stand'; lector.dir = 'down'; }
+  }
+  // lễ sinh: đến phòng thánh sớm, ra cung thánh khi gần giờ lễ
+  servers.forEach((s, i) => {
+    if (!shiftNPC(s, any(-46 + i * .8, 6), TO_SAC, n => { n.node = 'sacIn'; n.goal = 'sacIn'; }, n => n.goal === 'sacIn' && !n.route.length, () => rev(TO_SAC), any(-14, 0))) return;
+    const serve = !!S.mass || plan.masses.some(ma => m >= ma.start - 5 && m < ma.start);
+    goNode(s, serve ? (i ? 'serverR' : 'serverL') : 'sacIn');
+    if (!s.route.length && serve) { s.dir = i ? 'left' : 'right'; s.pose = S.massPhase && S.massPhase.pose === 'kneel' && S.massPhase.id !== 'communion' ? 'kneel' : 'stand'; }
+  });
+  // ông biện đón người ở cửa
+  if (shiftNPC(usher, any(-36, 3), GATE_IN.concat([[556, 600]]), n => { n.dir = 'up'; }, null, null, any(-10, 0)) && !usher.route.length) {
+    usher.dir = S.mass ? 'up' : 'down';
+    if (!S.mass && Math.random() < .004) say(usher, pick(['Mời anh chị vào, còn chỗ phía trên.', 'Chào con, vào lễ đi con.', 'Nhớ tắt chuông điện thoại nha.']), 2.5);
+  }
+  usher.tool = S.massPhase && S.massPhase.offering ? 'basket' : null;
 }
 
 /* ------------------------------------------------------------------ giáo dân (NPC) */
@@ -595,28 +789,38 @@ function freeSeat() {
   free.sort((a, b) => sc.get(a) - sc.get(b));
   return free[(Math.random() * Math.min(free.length, 6)) | 0];
 }
+function seatBeside(seat) { return seats.find(s => s.row === seat.row && Math.abs(s.tx - seat.tx) === 1 && !s.taken && !(s.row === 20 && s.tx === 33)); }
 function entryPath(fromParking) {
   const left = Math.random() < .5, x = left ? 504 : 648;
   const a = fromParking ? [[192, 880], [504, 880]] : [[568 + rnd(-8, 8), 990], [568, 880], [x, 880]];
   return a.concat([[x, 744], [576, 744], [576, 698], [576, 664], [576 + rnd(-10, 10), 610]]);
 }
 function spawnParishioners(m) {
-  if (!S.mass) {
-    const next = S.plan.masses.find(ma => m >= ma.start - 25 && m < ma.start);
+  {   // trước lễ (hoặc vào game giữa lễ): lên kế hoạch đám đông cho thánh lễ này
+    const next = S.mass || S.plan.masses.find(ma => m >= ma.start - 25 && m < ma.start);
     if (next && S._planned !== S.dayIdx + ':' + next.start) { S._planned = S.dayIdx + ':' + next.start; planCrowd(next); }
   }
   for (const sp of spawnPlan) {
     if (sp.done || m < sp.at) continue; sp.done = true;
     if (sp.old) { spawnOldLady(); continue; }
     const seat = freeSeat(); if (!seat) continue;
-    if (m - sp.at > 4 && !S.mass) {   // đã đến từ trước: ngồi sẵn trong ghế
+    if (m - sp.at > 4) {   // lẽ ra đã đến từ trước (vào game muộn): ngồi sẵn trong ghế
       const n = mkNPC({ x: seat.x, y: seat.y, dir: 'up', pose: Math.random() < .3 ? 'kneel' : 'sit', talk: NPC_LINES.parish });
-      n.seat = seat; seat.taken = n.id; n.state = 'seated'; continue;
+      n.seat = seat; seat.taken = n.id; n.state = 'seated';
+      const s2 = Math.random() < .25 && seatBeside(seat);
+      if (s2) { const k = mkNPC({ x: s2.x, y: s2.y, dir: 'up', pose: 'sit', look: Object.assign(randomLook(Math.random), { kind: 'kid' }), talk: NPC_LINES.kid }); k.seat = s2; s2.taken = k.id; k.state = 'seated'; }
+      continue;
     }
-    const park = Math.random() < .4;
+    const park = Math.random() < .4, ep = entryPath(park);
     const n = mkNPC({ x: park ? 180 : 568, y: park ? 880 : 1000, speed: rnd(28, 38), talk: NPC_LINES.parish });
     n.seat = seat; seat.taken = n.id; n.state = 'arrive';
-    walk(n, entryPath(park).concat(pathToSeat(seat)), () => { n.state = 'seated'; n.pose = 'kneel'; n.dir = 'up'; n.kneelT = rnd(4, 10); });
+    walk(n, ep.concat(pathToSeat(seat)), () => { n.state = 'seated'; n.pose = 'kneel'; n.dir = 'up'; n.kneelT = rnd(4, 10); });
+    const s2 = Math.random() < .25 && seatBeside(seat);
+    if (s2) {   // con nhỏ đi sát bên cạnh
+      const k = mkNPC({ x: n.x + 8, y: n.y + 6, speed: n.speed, look: Object.assign(randomLook(Math.random), { kind: 'kid' }), talk: NPC_LINES.kid });
+      k.seat = s2; s2.taken = k.id; k.state = 'arrive';
+      walk(k, ep.map(([a, b]) => [a + 8, b + 6]).concat(pathToSeat(s2)), () => { k.state = 'seated'; k.pose = 'kneel'; k.dir = 'up'; k.kneelT = rnd(3, 8); });
+    }
   }
 }
 function spawnOldLady() {
@@ -753,6 +957,7 @@ function endMass(mass) {
 function updateNPCs(dt) {
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i];
+    scriptTick(n, dt);
     if (n.bubbleT > 0) n.bubbleT -= dt;
     if (n.kneelT > 0) { n.kneelT -= dt; if (n.kneelT <= 0) n.pose = S.massPhase ? S.massPhase.pose : 'sit'; }
     if (n.signT > 0) { n.signT -= dt; if (n.signT <= 0) say(n, '✝', 1.2); }
@@ -779,6 +984,7 @@ function updateNPCs(dt) {
     }
   }
   updateOldLady(dt);
+  updateCritters(dt);
 }
 
 /* ------------------------------------------------------------------ mini game */
@@ -910,11 +1116,18 @@ Net.on('welcome', m => { if (m.candles) for (const k in m.candles) S.candles[k] 
 Net.on('fallback', () => { toast('Không kết nối được máy chủ — chuyển sang chơi nhiều tab trên máy này.', 'warn'); });
 
 /* ------------------------------------------------------------------ vẽ */
-function drawChar(g, look, x, y, dir, pose, frame, moving) {
-  const f = moving ? [0, 1, 0, 2][frame] : 0;
-  const spr = getSprite(look, dir, f, moving ? 'walk' : pose);
-  if (pose === 'stand' || moving) { g.fillStyle = '#0000003a'; g.fillRect(x - 5 | 0, y - 1 | 0, 10, 3); }
-  g.drawImage(spr, Math.round(x - SPRITE_W / 2), Math.round(y - SPRITE_H + 1));
+const _seedC = new Map();
+function lookSeed(l) { const k = lookKey(l); let s = _seedC.get(k); if (s === undefined) { s = 0; for (let i = 0; i < k.length; i++) s = (s * 31 + k.charCodeAt(i)) % 9973; s = s / 9973 * 4.3; _seedC.set(k, s); } return s; }
+function inPew(x, y) { for (const s of seats) if (Math.abs(s.x - x) < 2 && Math.abs(s.y - y) < 2) return true; return false; }
+function drawChar(g, look, x, y, dir, pose, frame, moving, tool) {
+  let f = 0, ps = pose;
+  if (moving) { ps = 'walk'; f = (frame | 0) % 4; }
+  else if (pose !== 'kneel' && (S.t + lookSeed(look)) % 4.3 < .13) f = 1;          // chớp mắt
+  const pew = !moving && pose !== 'stand' && inPew(x, y);
+  const dy = pew && pose === 'kneel' ? -6 : 0;                                        // quỳ: nhoài lên bục quỳ phía trước
+  if (!pew) charShadow(g, x, y, ps === 'sit' || ps === 'kneel' ? 12 : 10);
+  g.drawImage(getSprite(look, dir, f, ps), Math.round(x - SPRITE_W / 2), Math.round(y - SPRITE_H + 1 + dy));
+  if (tool) drawTool(g, tool, x, y + dy, dir, S.t, moving);
 }
 function render() {
   if (S.started) {
@@ -934,10 +1147,15 @@ function render() {
   for (const l of S.leaves) DRAW.leaf(ctx, l);
   const list = [];
   for (const p of props) if (!p.flat && vis(p)) list.push({ y: p.sy, f: () => DRAW[p.k](ctx, p, S.t, S) });
-  for (const n of npcs) if (!n.hidden && vis({ x: n.x - 8, y: n.y - 22, w: 16, h: 24 })) list.push({ y: n.y, f: () => { drawChar(ctx, n.look, n.x, n.y, n.dir, n.pose, n.frame, n.moving); if (n === usher && S.massPhase && S.massPhase.offering) DRAW.basket(ctx, { x: n.x + 4, y: n.y - 9 }); } });
+  for (const n of npcs) if (!n.hidden && vis({ x: n.x - 8, y: n.y - 28, w: 16, h: 30 })) list.push({ y: n.y, f: () => drawChar(ctx, n.look, n.x, n.y, n.dir, n.pose, n.frame, n.moving, n.tool) });
+  for (const d of doves) if (d.st !== 'gone' && d.z <= 0 && vis({ x: d.x - 4, y: d.y - 6, w: 8, h: 8 })) list.push({ y: d.y, f: () => drawDove(ctx, d, S.t) });
   for (const [, p] of Net.peers) if (p.look) list.push({ y: p.y, f: () => drawChar(ctx, p.look, p.x, p.y, p.dir || 'down', p.pose || 'stand', p.frame, p.mv) });
   if (S.started) list.push({ y: player.y + .1, f: () => drawChar(ctx, P.look, player.x, player.y, player.dir, player.pose, player.frame, player.moving) });
   list.sort((a, b) => a.y - b.y); for (const d of list) d.f();
+  for (const d of doves) if (d.z > 0) drawDove(ctx, d, S.t);
+  drawButterflies(ctx, S.t);
+  drawRays(ctx, S, S.t);
+  if (S.seatMark && S.seatMark.t > 0) { const m = S.seatMark, b = Math.round(Math.sin(S.t * 8) * 2); ctx.fillStyle = '#1a1420'; ctx.fillRect(m.x - 3, m.y - 32 + b, 7, 6); ctx.fillStyle = '#ffcf5a'; ctx.fillRect(m.x - 2, m.y - 31 + b, 5, 2); ctx.fillRect(m.x - 1, m.y - 29 + b, 3, 2); ctx.fillRect(m.x, m.y - 27 + b, 1, 1); ctx.fillStyle = 'rgba(255,207,90,.25)'; ctx.fillRect(m.x - 7, m.y - 3, 14, 5); }
   // vòng chỉ dẫn mục tiêu tương tác
   if (target && target.kind === 'prop') { const p = target.p; const ix = p.ix !== undefined ? p.ix : p.x + p.w / 2, iy = p.iy !== undefined ? p.iy : p.y + p.h + 4; ctx.fillStyle = '#ffcf5a'; const b = Math.sin(S.t * 6) > 0 ? 1 : 0; ctx.fillRect(ix - 1, iy - 3 - b, 3, 2); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -984,14 +1202,14 @@ function drawText() {
   const near = (x, y) => Math.abs(x - player.x) < VW * .6 && Math.abs(y - player.y) < VH * .6;
   for (const n of npcs) {
     if (n.hidden || !near(n.x, n.y)) continue;
-    if (n.name && dist(n.x, n.y, player.x, player.y) < 70) label(n.x, n.y - 24, n.name, n.role === 'priest' ? '#ffcf5a' : '#cfc6e0');
-    if (n.bubbleT > 0) bubble(n.x, n.y - (n.name ? 30 : 24), n.bubble);
+    if (n.name && dist(n.x, n.y, player.x, player.y) < 70) label(n.x, n.y - 28, n.name, n.role === 'priest' ? '#ffcf5a' : '#cfc6e0');
+    if (n.bubbleT > 0) bubble(n.x, n.y - (n.name ? 34 : 28), n.bubble);
   }
-  for (const [, p] of Net.peers) { if (!near(p.x, p.y)) continue; label(p.x, p.y - 24, p.name, '#7fe0ff'); if (p.bubbleT > 0) bubble(p.x, p.y - 30, p.bubble); }
+  for (const [, p] of Net.peers) { if (!near(p.x, p.y)) continue; label(p.x, p.y - 28, p.name, '#7fe0ff'); if (p.bubbleT > 0) bubble(p.x, p.y - 34, p.bubble); }
   if (!S.started) return;
-  label(player.x, player.y - 24, P.name, '#ffe6a0');
-  if (player.bubbleT > 0) bubble(player.x, player.y - 30, player.bubble);
-  else if (player.emoT > 0) { tctx.font = Math.round(fs * 1.4) + 'px sans-serif'; tctx.fillText(player.emo, sx(player.x), sy(player.y - 30)); tctx.font = fs + 'px VT323, monospace'; }
+  label(player.x, player.y - 28, P.name, '#ffe6a0');
+  if (player.bubbleT > 0) bubble(player.x, player.y - 34, player.bubble);
+  else if (player.emoT > 0) { tctx.font = Math.round(fs * 1.4) + 'px sans-serif'; tctx.fillText(player.emo, sx(player.x), sy(player.y - 34)); tctx.font = fs + 'px VT323, monospace'; }
   if (S.sleep > 0) { tctx.fillStyle = '#9fd2ee'; tctx.fillText('Z z z…', sx(player.x + 10), sy(player.y - 32 - Math.sin(S.t * 3) * 3)); }
   else if (S.massPhase && S.massPhase.homily && inChurch() && S.alert < 35) { tctx.fillStyle = '#ffcf5a'; tctx.fillText('Buồn ngủ quá… nhấn SPACE', VW * k / 2, VH * k * .62); }
 }
@@ -1133,6 +1351,7 @@ function step(dt) {
   const resting = player.bench || player.seat;
   P.energy = clamp(P.energy + dt * (resting ? 1.2 : player.moving ? -.05 : .1), 0, 100);
   if (S.bellSwing > 0) S.bellSwing -= dt;
+  if (S.seatMark && S.seatMark.t > 0) { S.seatMark.t -= dt; if (player.seat) S.seatMark.t = 0; }
   SFX.organTick(dt); SFX.ambient(dt, areaAt(player.x, player.y).id === 'yard' || areaAt(player.x, player.y).id === 'grotto', S.night > .3);
   // mạng
   netT -= dt; if (netT <= 0 && Net.mode !== 'solo') { netT = .1; Net.state({ x: Math.round(player.x), y: Math.round(player.y), dir: player.dir, pose: player.pose, mv: player.moving ? 1 : 0, area: areaAt(player.x, player.y).id }); }
@@ -1146,9 +1365,9 @@ function setupStart() {
   const look = P.look || { kind: 'normal', skin: SKINS[1], hair: HAIRS[0], hairStyle: 0, top: TOPS[1], bottom: BOTTOMS[0] };
   $('nameIn').value = P.name || ''; $('roomIn').value = P.room || 'GIAOXU';
   let mode = P.mode || 'solo';
-  const pv = $('preview'), pg = pv.getContext('2d'); pv.width = 56; pv.height = 30; pg.imageSmoothingEnabled = false;
+  const pv = $('preview'), pg = pv.getContext('2d'); pv.width = SPRITE_W * 4; pv.height = SPRITE_H + 4; pg.imageSmoothingEnabled = false;
   let spin = 0;
-  const draw = () => { pg.clearRect(0, 0, 56, 30); ['down', 'left', 'up', 'right'].forEach((d, i) => pg.drawImage(getSprite(look, d, 0, 'stand'), i * 14, 4)); };
+  const draw = () => { pg.clearRect(0, 0, pv.width, pv.height); ['down', 'left', 'up', 'right'].forEach((d, i) => pg.drawImage(getSprite(look, d, 0, 'stand'), i * SPRITE_W, 2)); };
   const swatches = (id, arr, key) => {
     const box = $(id); box.innerHTML = '';
     arr.forEach(c => { const b = document.createElement('button'); b.className = 'sw' + (look[key] === c ? ' on' : ''); b.style.background = c; b.onclick = () => { look[key] = c; swatches(id, arr, key); draw(); }; box.appendChild(b); });

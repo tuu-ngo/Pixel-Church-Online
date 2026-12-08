@@ -2,7 +2,7 @@
 
 Một ngày ở **Giáo Xứ Bình An**: đến nhà thờ đúng giờ, tham dự Thánh Lễ theo đúng nghi thức (đứng, ngồi, quỳ, thưa lời đáp), xưng tội, lần chuỗi, đi Đàng Thánh Giá, học giáo lý, tập hát ca đoàn và làm việc bác ái. Có thể chơi một mình hoặc cùng mọi người trong một "giáo xứ" online.
 
-Đồ họa top-down, độ phân giải trong 400×225 phóng to kiểu pixel, font VT323. Mọi hình ảnh và âm thanh đều được vẽ và tổng hợp bằng code, không dùng file ảnh hay nhạc bên ngoài.
+Đồ họa top-down, độ phân giải trong 400×225 phóng to kiểu pixel, font VT323. Nhân vật 16×27 pixel có 4 khung đi bộ cho mỗi hướng, tư thế đứng, ngồi, quỳ chắp tay và chớp mắt; mọi chất liệu tô theo dải 4 tông với nguồn sáng trên-trái và viền màu. Mọi hình ảnh và âm thanh đều được vẽ và tổng hợp bằng code, không dùng file ảnh hay nhạc bên ngoài.
 
 ## Chạy game
 
@@ -39,7 +39,8 @@ Trên điện thoại có cần điều khiển ảo và nút bấm.
 **Thánh Lễ (7:00 và 17:30 mỗi ngày)** diễn ra theo đúng trình tự: Ca nhập lễ, Chào & Sám hối, Kinh Vinh Danh, Bài đọc, Đáp ca, Tung hô Tin Mừng, Tin Mừng, Bài giảng, Kinh Tin Kính, Lời nguyện giáo dân, Dâng lễ vật (chuyền giỏ dâng tiền), Kinh Tiền Tụng, Thánh Thánh Thánh, Truyền phép (chuông rung), Kinh Lạy Cha, Chúc bình an, Lạy Chiên Thiên Chúa, Rước lễ, Thinh lặng cảm tạ, Thông báo, Phép lành và Ca kết lễ.
 - Ngày thường bỏ Bài đọc II và Kinh Tin Kính. Mùa Vọng và Mùa Chay bỏ Kinh Vinh Danh, trừ ngày lễ trọng. Mùa Chay đổi "Alleluia" thành câu tung hô khác.
 - Linh mục đi kiệu từ cuối nhà thờ lên bàn thờ, đứng ở ghế chủ tế, giảng đài và bàn thờ theo từng phần. Người đọc sách lên đọc. Lễ sinh rung chuông lúc truyền phép. Ca đoàn đứng hay ngồi theo nghi thức.
-- Giáo dân NPC đến lễ, vào ghế, quỳ cầu nguyện, đổi tư thế, thưa, chúc bình an, rồi từng hàng lên rước lễ.
+- Trước lễ, lễ sinh đi từ cổng vào phòng thánh, ca đoàn và người đọc sách đi hàng một lên lối giữa vào chỗ, ông biện đứng đón ở cửa, ông từ thắp nến bàn thờ. Hết lễ mọi người đi bộ ra về.
+- Giáo dân NPC đến lễ (có gia đình dắt con nhỏ ngồi cạnh), vào ghế, quỳ cầu nguyện, đổi tư thế, thưa, chúc bình an, rồi từng hàng lên rước lễ. Nếu ghế quanh bạn đã kín, nhấn E để được chỉ chỗ trống còn lại.
 - Lời đáp trong lễ (R): "Và ở cùng cha", "Tạ ơn Chúa", "Lạy Chúa, vinh danh Chúa", "Xin Chúa nhậm lời chúng con", "Chúng con đang hướng về Chúa"…
 - Rước lễ: chọn rước lễ (thưa "Amen") hoặc khoanh tay xin phép lành. Game có tính luật giữ chay 1 giờ: nếu vừa ăn bánh mì thì chưa rước lễ được, uống nước thì không sao.
 - Tình huống trong lễ: điện thoại reo nếu quên tắt chuông, buồn ngủ trong bài giảng (nhấn Space để tỉnh), đi lễ muộn sau Tin Mừng thì không được tính trọn lễ.
@@ -58,7 +59,8 @@ Trên điện thoại có cần điều khiển ảo và nút bấm.
 - Văn phòng giáo xứ: xin lễ, đóng góp quỹ bác ái, xem lịch. Bảng thông báo.
 - Bác ái: biếu tiền ông lão ở cổng, dắt cụ Năm vào nhà thờ, quét lá sân, đóng góp.
 - Quầy đồ đạo đức của bà Tư, bãi giữ xe, phòng thánh (giải thích màu áo lễ), đàn organ.
-- Ngày và đêm, đèn đường, ánh nến, kính màu. Tổng kết cuối ngày, danh hiệu theo điểm Đức tin và Bác ái.
+- Giáo xứ sống động suốt ngày: ông từ quét sân, chú làm vườn tưới hoa, khách tham quan đọc bảng tin và ngồi ghế đá, khách hành hương quỳ ở hang đá Đức Mẹ, hội Mân Côi lần chuỗi lúc 16:00, thiếu nhi chơi đuổi bắt sau giờ giáo lý. Có chim bồ câu ở quảng trường (bay đi khi lại gần), bướm trên bồn hoa và chú mèo ngủ trước văn phòng.
+- Ngày và đêm, đèn đường, ánh nến, kính màu và tia nắng xuyên qua cửa sổ. Tổng kết cuối ngày, danh hiệu theo điểm Đức tin và Bác ái.
 
 **Online**: mỗi mã giáo xứ là một phòng tối đa 40 người. Mọi người trong phòng dùng chung đồng hồ nên cùng dự một Thánh Lễ. Thấy nhau đi lại, ngồi, quỳ, biểu cảm, trò chuyện, chúc bình an cho nhau, thắp nến và kéo chuông cho cả phòng. Nếu không kết nối được máy chủ, game tự chuyển sang chế độ nhiều tab trên cùng máy.
 

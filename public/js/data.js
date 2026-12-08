@@ -108,7 +108,14 @@ const NPC_LINES = {
   sister: ['Giờ giáo lý bắt đầu lúc 9 giờ. Con vào lớp nhé!', 'Sơ chúc con một ngày bình an.'],
   sec: ['Văn phòng giáo xứ xin kính chào. Con cần xin lễ hay hỏi việc gì?'],
   priest: ['Chúa chúc lành cho con.', 'Con có khỏe không?', 'Nhớ cầu nguyện cho giáo xứ nhé.'],
+  sacristan: ['Ông lo nến, lo chuông cho nhà thờ hơn hai chục năm rồi.', 'Sân có lá thì con phụ ông quét nha.', 'Trước lễ ông phải thắp nến bàn thờ cho kịp.', 'Con mèo ở văn phòng là mèo của ông đó.'],
+  gardener: ['Hoa trước tượng Đức Mẹ phải tưới mỗi sáng.', 'Mùa này nắng gắt, cây khát nước lắm.', 'Bồn hoa này mấy bà trong hội Mân Côi trồng đó con.'],
+  visitor: ['Nhà thờ ở đây yên tĩnh quá.', 'Lần đầu tôi ghé giáo xứ này.', 'Mấy giờ thì có lễ chiều vậy bạn?', 'Chào bạn!'],
+  playkid: ['Đuổi bắt nè!', 'Bạn chạy chậm quá!', 'Học giáo lý xong rồi, chơi thôi!', 'Ê, chờ tui với!'],
+  pilgrim: ['Tôi đến xin Đức Mẹ cầu bầu cho mẹ tôi.', 'Xin bình an cho gia đình.', 'Ở đây cầu nguyện thấy lòng nhẹ nhàng.'],
+  rosaryGroup: ['Hội Mân Côi lần chuỗi lúc bốn giờ chiều, con lần chung với các bà nha.', 'Mỗi ngày một chuỗi, con ạ.'],
 };
+const CHANT = ['Kính mừng Maria đầy ơn phúc…', 'Thánh Maria, Đức Mẹ Chúa Trời…', 'Sáng danh Đức Chúa Cha…', 'Lạy Cha chúng con ở trên trời…'];
 
 const NOTICES = [
   'Giờ lễ hằng ngày: 7:00 và 17:30.',

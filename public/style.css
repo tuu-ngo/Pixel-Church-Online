@@ -86,7 +86,7 @@ button{font:inherit;cursor:pointer;color:var(--ink)}
 #start .sub{text-align:center;color:var(--dim);margin-bottom:.4em}
 #start .row{display:flex;gap:.8em;align-items:center}
 #start .col{flex:1;display:flex;flex-direction:column;gap:.3em}
-#preview{position:static;width:9em;height:auto;aspect-ratio:56/30;background:#2b2f3a;border:2px solid #3a3450}
+#preview{position:static;width:9em;height:auto;aspect-ratio:64/31;background:#2b2f3a;border:2px solid #3a3450}
 label{display:flex;flex-direction:column;font-size:.85em;color:var(--dim)}
 input{font:inherit;background:#0f0d15;color:var(--ink);border:2px solid #3a3450;padding:.1em .4em;outline:none}
 input:focus{border-color:var(--accent)} input.err{border-color:var(--bad)}

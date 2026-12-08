@@ -154,6 +154,10 @@ function buildWorld() {
   const trees = [[2, 2], [16, 3], [20, 10], [18, 20], [3, 24], [14, 28], [2, 36], [55, 3], [62, 6], [66, 12], [58, 14], [67, 32], [62, 57], [68, 58], [24, 59], [47, 61], [5, 41], [15, 37], [22, 25], [51, 24], [44, 3], [30, 2]];
   for (const [x, y] of trees) addProp({ k: 'tree', x: T16(x), y: T16(y), w: 32, h: 30, solidBox: [T16(x) + 11, T16(y) + 22, 10, 8] });
   for (const [x, y] of [[26, 47], [26, 51], [22, 43], [48, 51], [12, 40]]) addProp({ k: 'bench', x: T16(x), y: T16(y), w: 32, h: 12, act: 'restbench', label: 'Ngồi nghỉ', ir: 18 });
+  // bụi cây quanh các tòa nhà
+  for (const [x, y] of [[22, 12], [22, 16], [22, 20], [51, 19], [51, 30], [51, 34], [51, 38], [54, 31], [63, 31], [3, 21], [15, 21], [19, 47], [19, 51], [64, 56], [67, 56], [53, 31], [16, 40], [27, 61], [42, 62], [23, 49]])
+    addProp({ k: 'bush', x: T16(x), y: T16(y), w: 18, h: 14, solidBox: [T16(x) + 2, T16(y) + 6, 14, 7] });
+  addProp({ k: 'cat', x: T16(55) + 4, y: T16(31) + 4, w: 14, h: 8, act: 'cat', label: 'Vuốt ve chú mèo', ir: 18, noSolid: true });
   for (const [x, y] of [[33, 44], [38, 44], [33, 56], [38, 56], [21, 44], [52, 44], [10, 30]]) addProp({ k: 'lamppost', x: T16(x), y: T16(y), w: 16, h: 14, solidBox: [T16(x) + 5, T16(y) + 8, 6, 6], light: true });
 }
 
@@ -190,12 +194,19 @@ function renderMapCanvas() {
   mapCanvas = document.createElement('canvas'); mapCanvas.width = WORLD_W; mapCanvas.height = WORLD_H;
   const g = mapCanvas.getContext('2d');
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) drawTile(g, map, x, y);
-  // ánh nắng kính màu trên sàn
+  // bóng tường đổ xuống sàn / cỏ (nắng từ phía trên)
+  const wallAt = (x, y) => { const v = map.get(x, y); return v === T.WALL || v === T.TWALL; };
+  for (let y = 1; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (SOLID.has(map.get(x, y))) continue;
+    if (wallAt(x, y - 1)) for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(34,22,54,' + (.24 - i * .045) + ')'; g.fillRect(x * 16, y * 16 + i, 16, 1); }
+    if (wallAt(x - 1, y)) for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(34,22,54,' + (.15 - i * .05) + ')'; g.fillRect(x * 16 + i, y * 16, 1, 16); }
+    if (wallAt(x + 1, y)) for (let i = 0; i < 2; i++) { g.fillStyle = 'rgba(34,22,54,' + (.1 - i * .04) + ')'; g.fillRect(x * 16 + 15 - i, y * 16, 1, 16); }
+  }
+  // ánh nắng kính màu trên sàn: vệt xiên theo hình cửa sổ
   const cols = ['#5c8fd6', '#c8352e', '#ffd84a', '#5be08a', '#c78bff'];
-  g.globalAlpha = .18;
-  for (let y = 20, i = 0; y <= 36; y += 4, i++) {
-    rect(g, cols[i % 5], T16(25), T16(y) + 2, 22, 12); rect(g, cols[(i + 2) % 5], T16(25) + 6, T16(y) + 6, 18, 6);
-    rect(g, cols[(i + 1) % 5], T16(45) + 10, T16(y) + 2, 22, 12);
+  for (let y = 20, i = 0; y <= 36; y += 4, i++) for (const side of [0, 1]) {
+    const x0 = side ? T16(46) + 12 : T16(25) + 2, dir = side ? -1 : 1;
+    for (let k = 0; k < 4; k++) { g.globalAlpha = .2 - k * .035; for (let r = 0; r < 14; r++) rect(g, cols[(i + k + side * 2) % 5], x0 + dir * (k * 6 + r * .5) - (side ? 6 : 0), T16(y) + 1 + r, 6, 1); }
   }
   g.globalAlpha = 1;
   // bậc cung thánh: viền vàng
