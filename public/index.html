@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Đi Lễ — Giáo Xứ Bình An</title>
+<meta name="claude:search" content="Game pixel art nhìn từ trên xuống về một ngày đi lễ ở giáo xứ Công giáo Việt Nam. Người chơi tạo nhân vật, tham dự Thánh Lễ theo đúng nghi thức đứng, ngồi, quỳ và thưa lời đáp, rồi xưng tội, lần chuỗi Mân Côi, đi Đàng Thánh Giá, học giáo lý và tập hát ca đoàn. Giống các game mô phỏng đời sống kiểu RPG pixel, có chế độ chơi nhiều người.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231b1824'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23ffcf5a'/%3E%3Crect x='4' y='5' width='8' height='2' fill='%23ffcf5a'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="cv"></canvas>
+  <canvas id="tx"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="lcol"><div id="left" class="panel">
+      <div class="lab"><span>✝ Đức tin <b id="faithV">0</b></span><span id="faithL"></span></div>
+      <div class="bar thin"><i id="faithB" style="background:var(--accent)"></i></div>
+      <div class="lab"><span>☮ Bình an</span><b id="peaceV">0</b></div>
+      <div class="bar"><i id="peaceB" style="background:var(--blue)"></i></div>
+      <div class="lab"><span>⚡ Năng lượng <span class="dim">· Shift để chạy</span></span><b id="energyV">0</b></div>
+      <div class="bar"><i id="energyB" style="background:var(--good)"></i></div>
+      <div class="lab"><span>♥ Bác ái</span><b id="charV">0</b></div>
+    </div>
+    <div id="quests" class="panel"><div class="qh"><span>Việc hôm nay <span class="dim">(Q)</span></span><span id="qcount"></span></div><div id="qlist"></div></div></div>
+
+    <div id="right" class="panel">
+      <div id="clock">06:00</div>
+      <div id="day"></div>
+      <div id="lit" class="chip"></div>
+      <div class="chip"><span id="money"></span><span id="rank"></span></div>
+      <div class="chip"><span id="netst"></span><span id="phoneSt" title="Điện thoại (P)"></span></div>
+      <div id="next"></div>
+      <button id="musBtn" title="Âm thanh (M)">🔊</button>
+    </div>
+
+    <div id="mass" class="panel"><div id="massH"></div><div id="massC"></div></div>
+    <div id="callout" class="panel"></div>
+    <div id="alarm">📱 ĐIỆN THOẠI REO! Nhấn <span class="key">P</span></div>
+    <div id="prompt" class="panel"></div>
+    <div id="toasts"></div>
+    <div id="chatlog"></div>
+    <input id="chatIn" maxlength="120" placeholder="Nhập tin nhắn rồi Enter…" autocomplete="off">
+    <div id="mini" class="panel"><canvas id="miniCv"></canvas></div>
+    <div id="keysbar">E tương tác · F đứng/ngồi · K quỳ · R thưa · B bình an · P điện thoại · Y chuỗi · I túi · T chat · H trợ giúp</div>
+    <div id="touchui">
+      <div id="pad"><div id="knob"></div></div>
+      <div id="tbtns">
+        <button data-k="e">E</button><button data-k="f">Ngồi</button><button data-k="k">Quỳ</button>
+        <button data-k="r">Thưa</button><button data-k="b">🙏</button><button data-k="run">Chạy</button>
+        <button data-k="p">📱</button><button data-k="i">Túi</button><button data-k="t">Chat</button><button data-k="h">?</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal" class="hidden"><div class="panel box">
+    <button id="mClose" title="Đóng (Esc)">✕</button>
+    <div id="mTitle"></div><div id="mBody"></div><div id="mChoices"></div>
+  </div></div>
+
+  <div id="ov" class="hidden"><div class="panel box">
+    <div id="ovTitle"></div><div id="ovSub" class="dim"></div>
+    <canvas id="ovCv"></canvas>
+    <div id="ovText"></div><div id="ovHint" class="dim"></div>
+  </div></div>
+
+  <div id="start">
+    <div class="panel box">
+      <h1>✝ ĐI LỄ</h1>
+      <div class="sub">Giáo Xứ Bình An · game nhà thờ pixel</div>
+      <div class="row"><canvas id="preview"></canvas>
+        <div class="col">
+          <label>Tên thánh / tên gọi <input id="nameIn" maxlength="16" placeholder="VD: Phêrô Tài"></label>
+          <div class="opts" id="kindOpts"></div>
+          <div class="opts" id="hairOpts"></div>
+        </div>
+      </div>
+      <div class="swrow"><span>Da</span><div id="skinSw"></div></div>
+      <div class="swrow"><span>Tóc</span><div id="hairSw"></div></div>
+      <div class="swrow"><span>Áo</span><div id="topSw"></div></div>
+      <div class="swrow"><span>Quần</span><div id="botSw"></div></div>
+      <div class="opts" id="modeOpts">
+        <button class="opt" data-m="solo">Chơi một mình</button>
+        <button class="opt" data-m="online">Chơi cùng giáo xứ (online)</button>
+        <button class="opt" data-m="local">Nhiều tab trên máy này</button>
+      </div>
+      <div class="swrow" id="roomRow"><span>Mã giáo xứ</span><input id="roomIn" maxlength="16" value="GIAOXU"></div>
+      <div class="actions"><button id="startBtn" class="big">Vào nhà thờ ✝</button><button id="resetBtn" class="ghost">Chơi lại từ đầu</button></div>
+      <div class="dim small">Lễ 7:00 và 17:30 mỗi ngày · Lịch phụng vụ tính theo ngày thật · Nhấn H trong game để xem phím</div>
+    </div>
+  </div>
+</div></div>
+
+<script src="config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

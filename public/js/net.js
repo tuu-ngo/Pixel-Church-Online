@@ -1,0 +1,104 @@
+'use strict';
+/* =====================================================================
+   MẠNG: solo | local (nhiều tab cùng máy, BroadcastChannel) | online (WebSocket)
+   Mọi người trong một phòng (giáo xứ) dùng chung đồng hồ t0 nên cùng dự một Thánh Lễ.
+   ===================================================================== */
+const Net = (() => {
+  const peers = new Map();       // id -> {name, look, x, y, rx, ry, dir, pose, area, seen, bubble, bubbleT}
+  let mode = 'solo', room = '', me = null, bc = null, ws = null, t0 = null, offset = 0, handlers = {}, retry = 0, wantOnline = false, status = 'offline';
+  const id = Math.random().toString(36).slice(2, 10);
+
+  function emit(type, data) { (handlers[type] || []).forEach(f => f(data)); }
+  function on(type, f) { (handlers[type] = handlers[type] || []).push(f); }
+
+  function send(msg) {
+    msg.id = id;
+    if (mode === 'local' && bc) bc.postMessage(msg);
+    else if (mode === 'online' && ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
+  }
+  function handle(m) {
+    if (!m || m.id === id) return;
+    switch (m.t) {
+      case 'welcome':          // từ server
+        t0 = m.t0; offset = m.now - Date.now(); status = 'online';
+        peers.clear(); (m.players || []).forEach(p => upsert(p));
+        emit('welcome', m); break;
+      case 'hello':
+        upsert(m);
+        if (mode === 'local') { if (m.t0 && (!t0 || m.t0 < t0)) { t0 = m.t0; emit('clock', t0); } if (!m.reply) send({ t: 'hello', reply: true, name: me.name, look: me.look, t0 }); }
+        emit('join', peers.get(m.id)); break;
+      case 'leave': case 'bye': { const p = peers.get(m.id); peers.delete(m.id); emit('leave', p); break; }
+      case 'st': { const p = upsert(m); p.rx = m.x; p.ry = m.y; p.dir = m.dir; p.pose = m.pose; p.area = m.area; p.mv = m.mv; break; }
+      case 'emo': { const p = peers.get(m.id); if (p) { p.bubble = m.e; p.bubbleT = 3; } emit('emo', { p, e: m.e }); break; }
+      case 'chat': { const p = peers.get(m.id); const text = String(m.text || '').slice(0, 120); if (p) { p.bubble = text; p.bubbleT = 5; } emit('chat', { p, text, name: p ? p.name : m.name }); break; }
+      case 'peace': if (m.to === id) emit('peace', peers.get(m.id)); break;
+      case 'candle': emit('candle', m); break;
+      case 'bell': emit('bell', m); break;
+    }
+  }
+  function upsert(m) {
+    let p = peers.get(m.id);
+    if (!p) { p = { id: m.id, name: 'Khách', look: null, x: m.x || 0, y: m.y || 0, rx: m.x || 0, ry: m.y || 0, dir: 'down', pose: 'stand', seen: 0, bubble: '', bubbleT: 0, frame: 0, animT: 0 }; peers.set(m.id, p); }
+    if (m.name) p.name = String(m.name).slice(0, 16);
+    if (m.look) p.look = sanitizeLook(m.look);
+    if (m.x !== undefined && !p.seen) { p.x = m.x; p.y = m.y; }
+    p.seen = performance.now();
+    return p;
+  }
+  function sanitizeLook(l) {
+    const ok = c => typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c);
+    const kinds = ['normal', 'aodai', 'old', 'kid'];
+    return { kind: kinds.includes(l.kind) ? l.kind : 'normal', skin: ok(l.skin) ? l.skin : SKINS[0], hair: ok(l.hair) ? l.hair : HAIRS[0], hairStyle: [0, 1, 2, 3].includes(l.hairStyle) ? l.hairStyle : 0, top: ok(l.top) ? l.top : TOPS[0], bottom: ok(l.bottom) ? l.bottom : BOTTOMS[0] };
+  }
+
+  function connectLocal() {
+    if (!('BroadcastChannel' in window)) { mode = 'solo'; return; }
+    bc = new BroadcastChannel('giaoxu-' + room); bc.onmessage = e => handle(e.data);
+    status = 'local'; send({ t: 'hello', name: me.name, look: me.look, t0 });
+  }
+  function wsURL() {
+    const custom = (window.CHURCH_SERVER || localStorage.getItem('church.server') || '').trim();
+    const base = custom || ((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+    return base.replace(/^http/, 'ws').replace(/\/$/, '') + '/ws/' + encodeURIComponent(room);
+  }
+  function connectOnline() {
+    status = 'connecting';
+    try { ws = new WebSocket(wsURL()); } catch (e) { fallback(); return; }
+    ws.onopen = () => { retry = 0; ws.send(JSON.stringify({ t: 'hello', id, name: me.name, look: me.look })); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (_) { return; } handle(m); };
+    ws.onclose = () => {
+      status = 'offline'; peers.clear(); emit('status', status);
+      if (!wantOnline) return;
+      if (++retry > 4 && !t0) { fallback(); return; }
+      setTimeout(() => wantOnline && connectOnline(), Math.min(8000, 800 * retry));
+    };
+    ws.onerror = () => { };
+  }
+  function fallback() { // không có server → chơi nhiều tab trên cùng máy
+    wantOnline = false; mode = 'local'; emit('fallback'); connectLocal();
+  }
+  return {
+    id, peers, on, send,
+    get mode() { return mode; }, get status() { return status; }, get room() { return room; },
+    get t0() { return t0; }, set t0(v) { t0 = v; },
+    serverNow() { return Date.now() + offset; },
+    connect(m, r, profile, localT0) {
+      mode = m; room = (r || 'GIAOXU').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 16) || 'GIAOXU'; me = profile; t0 = localT0 || null;
+      if (m === 'local') connectLocal();
+      else if (m === 'online') { if (location.protocol === 'file:') { fallback(); return; } wantOnline = true; connectOnline(); }
+    },
+    state(s) { send(Object.assign({ t: 'st' }, s)); },
+    hello() { send({ t: 'hello', name: me.name, look: me.look, t0 }); },
+    leave() { wantOnline = false; send({ t: 'bye' }); if (ws) ws.close(); if (bc) bc.close(); },
+    tick(dt) {
+      const now = performance.now();
+      for (const [k, p] of peers) {
+        if (mode === 'local' && now - p.seen > 6000) { peers.delete(k); emit('leave', p); continue; }
+        const dx = p.rx - p.x, dy = p.ry - p.y, d = Math.hypot(dx, dy);
+        if (d > 80) { p.x = p.rx; p.y = p.ry; } else { const k2 = Math.min(1, dt * 10); p.x += dx * k2; p.y += dy * k2; }
+        p.animT += dt; if (p.mv && p.animT > .14) { p.animT = 0; p.frame = (p.frame + 1) % 4; } if (!p.mv) p.frame = 0;
+        if (p.bubbleT > 0) p.bubbleT -= dt;
+      }
+    },
+  };
+})();

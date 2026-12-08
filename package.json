@@ -1,0 +1,17 @@
+{
+  "name": "di-le",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Đi Lễ — game nhà thờ online đồ họa pixel",
+  "scripts": {
+    "dev": "node server/dev-server.js",
+    "cf:dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
