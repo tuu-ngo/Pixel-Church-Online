@@ -22,7 +22,7 @@ const tx = $('tx'), tctx = tx.getContext('2d');
 const lightCv = document.createElement('canvas'); lightCv.width = CVW; lightCv.height = CVH; const lctx = lightCv.getContext('2d');
 let TK = 2;   // hệ số phóng của canvas chữ
 function fitText() {
-  const r = $('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = $('view').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   tx.width = Math.round(r.width * dpr); tx.height = Math.round(r.height * dpr); TK = tx.width / VW;
 }
 window.addEventListener('resize', fitText);
@@ -2128,16 +2128,23 @@ function toggleMute() {
   P.muted = SFX.muted; hudDirty = true; save();
 }
 $('musBtn').onclick = () => toggleMute();
+/* bảng phím cho điện thoại: theo đúng các nút trên màn hình */
+const HELP_TOUCH = '<p>🕹 Kéo <b>cần điều khiển</b> bên trái để đi · nút <span class="key">Chạy</span> bật/tắt chạy</p>' +
+  '<p><span class="key">E</span> tương tác: nói chuyện, mua hàng, vào ghế, chơi trò, gặp người chơi khác</p>' +
+  '<p><span class="key">Ngồi</span> <span class="key">Quỳ</span> <span class="key">Thưa</span> trong Thánh Lễ · <span class="key">🙏</span> chúc bình an · <span class="key">❄</span> ném tuyết</p>' +
+  '<p><span class="key">📱</span> tắt chuông điện thoại · <span class="key">Túi</span> đồ đạc, sổ sưu tập · <span class="key">Chat</span> trò chuyện</p>' +
+  '<p><span class="key">🎭</span> mở/thu bảng sân khấu · <span class="key">?</span> trợ giúp · nút 🔊 trên cùng bật/tắt nhạc</p>' +
+  '<p class="dim">Trong mini-game: chạm hoặc kéo ngón tay trên khung trò chơi. Xoay ngang điện thoại để thấy rộng hơn.</p>';
 function showHelp() {
   modal.show('Cách chơi', '<div class="help"><p><b>Christmas Day</b> là lễ hội Giáng Sinh ở Giáo Xứ Bình An. Không có nhiệm vụ bắt buộc: cứ dạo chơi tự do, gặp gỡ mọi người, dự Thánh Lễ và vui hội.</p>' +
     '<p>🎄 <b>Chợ Giáng Sinh</b> (phía đông): 120 gian ăn uống và quà, sân khấu, ngựa gỗ, đu quay, sân băng, ông già Noel. Mua bằng <b>đồng vàng</b> 🪙.</p>' +
     '<p>🎮 <b>Khu trò chơi</b> (mép đông chợ): 10 trò chơi miễn phí, chơi càng giỏi càng được nhiều đồng vàng để tiêu ở chợ. Có bảng xếp hạng cả giáo xứ và lịch Mùa Vọng mở mỗi ngày một ô.</p>' +
     '<p>⛪ <b>Thánh Lễ</b> lúc 7:00 và 17:30: làm theo khung hướng dẫn phía trên (Đứng / Ngồi / Quỳ, thưa lời đáp).</p>' +
-    '<p><span class="key">←↑↓→</span>/<span class="key">WASD</span> đi · <span class="key">Shift</span> chạy · <span class="key">E</span> tương tác / vào–ra ghế</p>' +
+    (document.body.classList.contains('touch') ? HELP_TOUCH :     '<p><span class="key">←↑↓→</span>/<span class="key">WASD</span> đi · <span class="key">Shift</span> chạy · <span class="key">E</span> tương tác / vào–ra ghế</p>' +
     '<p><span class="key">F</span> đứng/ngồi · <span class="key">K</span> quỳ · <span class="key">R</span> thưa lời đáp · <span class="key">B</span> chúc bình an</p>' +
     '<p><span class="key">P</span> tắt chuông điện thoại · <span class="key">Y</span> lần chuỗi · <span class="key">I</span> túi đồ · <span class="key">T</span> trò chuyện · <span class="key">1-4</span> biểu cảm</p>' +
     '<p><span class="key">G</span> ném tuyết (ngoài trời) · <span class="key">E</span> cạnh người chơi khác: chào, tặng quà, ẩn tin nhắn</p>' +
-    '<p><span class="key">Q</span> ẩn bảng sân khấu · <span class="key">N</span> bản đồ · <span class="key">M</span> âm thanh / nhạc nền · <span class="key">H</span> trợ giúp</p>' +
+    '<p><span class="key">Q</span> ẩn bảng sân khấu · <span class="key">N</span> bản đồ · <span class="key">M</span> âm thanh / nhạc nền · <span class="key">H</span> trợ giúp</p>') +
     '<p class="dim">Mỗi sáng có thêm 20 đồng vàng. Ngồi ghế đá hoặc ngồi trong nhà thờ khi chưa có lễ để thời gian trôi nhanh hơn (chỉ khi chơi một mình).</p></div>', [{ label: 'Bắt đầu thôi!' }]);
 }
 
@@ -2146,6 +2153,7 @@ const touch = { x: 0, y: 0, run: false };
 function setupTouch() {
   if (!('ontouchstart' in window) && !navigator.maxTouchPoints) return;
   document.body.classList.add('touch');
+  if (innerWidth > innerHeight) $('quests').classList.add('hide');   // màn ngang: thu gọn bảng sân khấu, bấm 🎭 để mở
   const pad = $('pad'), knob = $('knob'); let id = null, cx = 0, cy = 0;
   pad.addEventListener('touchstart', e => { const t = e.changedTouches[0]; id = t.identifier; const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(t); e.preventDefault(); SFX.ctx(); }, { passive: false });
   pad.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === id) move(t); e.preventDefault(); }, { passive: false });
