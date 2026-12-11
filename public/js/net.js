@@ -6,7 +6,7 @@
    ===================================================================== */
 const Net = (() => {
   const peers = new Map();       // id -> {name, look, x, y, rx, ry, dir, pose, area, seen, bubble, bubbleT}
-  let mode = 'solo', me = null, bc = null, ws = null, t0 = null, offset = 0, handlers = {}, retry = 0, wantOnline = false, status = 'offline';
+  let boards = {}, mode = 'solo', me = null, bc = null, ws = null, t0 = null, offset = 0, handlers = {}, retry = 0, wantOnline = false, status = 'offline';
   const id = Math.random().toString(36).slice(2, 10);
 
   function emit(type, data) { (handlers[type] || []).forEach(f => f(data)); }
@@ -22,20 +22,31 @@ const Net = (() => {
     switch (m.t) {
       case 'welcome':          // từ server
         t0 = m.t0; offset = m.now - Date.now(); status = 'online';
-        peers.clear(); (m.players || []).forEach(p => upsert(p));
+        boards = m.boards || {}; if (m.name && me) me.serverName = m.name;
+        peers.clear(); (m.players || []).forEach(p => { const q = upsert(p); setState(q, p); });
         emit('welcome', m); break;
       case 'hello':
         upsert(m);
         if (mode === 'local') { if (m.t0 && (!t0 || m.t0 < t0)) { t0 = m.t0; emit('clock', t0); } if (!m.reply) send({ t: 'hello', reply: true, name: me.name, look: me.look, t0 }); }
         emit('join', peers.get(m.id)); break;
       case 'leave': case 'bye': { const p = peers.get(m.id); peers.delete(m.id); emit('leave', p); break; }
-      case 'st': { const p = upsert(m); p.rx = m.x; p.ry = m.y; p.dir = m.dir; p.pose = m.pose; p.area = m.area; p.mv = m.mv; break; }
+      case 'st': { const p = upsert(m); setState(p, m); break; }
+      case 'look': { const p = peers.get(m.id); if (p && m.look) p.look = sanitizeLook(m.look); break; }
+      case 'snow': emit('snow', m); break;
+      case 'snowhit': if (m.to === id) emit('snowhit', peers.get(m.id)); break;
+      case 'gift': if (m.to === id) emit('gift', { p: peers.get(m.id), item: m.item, coins: m.coins | 0 }); break;
+      case 'lb': boards[m.g] = m.top || []; emit('lb', m); break;
       case 'emo': { const p = peers.get(m.id); if (p) { p.bubble = m.e; p.bubbleT = 3; } emit('emo', { p, e: m.e }); break; }
       case 'chat': { const p = peers.get(m.id); const text = String(m.text || '').slice(0, 120); if (p) { p.bubble = text; p.bubbleT = 5; } emit('chat', { p, text, name: p ? p.name : m.name }); break; }
       case 'peace': if (m.to === id) emit('peace', peers.get(m.id)); break;
       case 'candle': emit('candle', m); break;
       case 'bell': emit('bell', m); break;
     }
+  }
+  function setState(p, m) {
+    if (m.x === undefined) return;
+    p.rx = m.x; p.ry = m.y; p.dir = m.dir; p.pose = m.pose; p.area = m.area; p.mv = m.mv;
+    p.h = typeof m.h === 'string' ? m.h : null; p.rd = typeof m.rd === 'string' ? m.rd : null; p.g = typeof m.g === 'string' ? m.g : null;
   }
   function upsert(m) {
     let p = peers.get(m.id);
@@ -91,8 +102,8 @@ const Net = (() => {
   }
   return {
     id, peers, on, send,
-    get mode() { return mode; }, get status() { return status; },
-    get t0() { return t0; }, set t0(v) { t0 = v; },
+    get mode() { return mode; }, get status() { return status; }, get me() { return me; },
+    get t0() { return t0; }, set t0(v) { t0 = v; }, get boards() { return boards; },
     serverNow() { return Date.now() + offset; },
     connect(m, profile, localT0) {
       mode = m; me = profile; t0 = localT0 || null;
@@ -101,6 +112,9 @@ const Net = (() => {
     },
     state(s) { send(Object.assign({ t: 'st' }, s)); },
     hello() { send({ t: 'hello', name: me.name, look: me.look, t0 }); },
+    look(l) { if (!me) return; me.look = l; send({ t: 'look', look: l }); },
+    send(m) { if (mode !== 'solo') send(m); },
+    score(g, s) { if (mode === 'online') send({ t: 'score', g, s }); },
     leave() { wantOnline = false; send({ t: 'bye' }); if (ws) ws.close(); if (bc) bc.close(); },
     tick(dt) {
       const now = performance.now();

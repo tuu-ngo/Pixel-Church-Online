@@ -537,9 +537,10 @@ function spawnShopper(pre) {
 function carouselTick(dt) {
   const xm = S.xm, R6 = xm.riders;
   xm.carT = (xm.carT || 0) - dt;
-  if (xm.carT <= 0) { xm.carT = 25; for (let i = 0; i < 6; i++) if (!(R6[i] && R6[i].me)) R6[i] = Math.random() < .55 ? { look: Object.assign(randomLook(Math.random), { kind: 'kid', hat: Math.random() < .3 }) } : null; }
+  syncPeerRides();
+  if (xm.carT <= 0) { xm.carT = 25; for (let i = 0; i < 6; i++) if (!(R6[i] && (R6[i].me || R6[i].peer))) R6[i] = Math.random() < .55 ? { look: Object.assign(randomLook(Math.random), { kind: 'kid', hat: Math.random() < .3 }) } : null; }
   xm.wheelT = (xm.wheelT || 0) - dt;
-  if (xm.wheelT <= 0) { xm.wheelT = 30; for (let i = 0; i < 8; i++) if (!(xm.wheel[i] && xm.wheel[i].me)) xm.wheel[i] = Math.random() < .6 ? { look: randomLook(Math.random) } : null; }
+  if (xm.wheelT <= 0) { xm.wheelT = 30; for (let i = 0; i < 8; i++) if (!(xm.wheel[i] && (xm.wheel[i].me || xm.wheel[i].peer))) xm.wheel[i] = Math.random() < .6 ? { look: randomLook(Math.random) } : null; }
   if (player.ride && player.ride.wheel) {
     const rd = player.ride, a = S.t * .22 + rd.slot / 8 * Math.PI * 2, F = MKT.ferris;
     player.x = F.x + 52 + Math.cos(a) * 46; player.y = F.y + F.h - 62 + Math.sin(a) * 46 + 14;
@@ -646,6 +647,7 @@ addEventListener('keydown', e => {
   else if (k === 'y') startRosary(false);
   else if (k === 't') { e.preventDefault(); openChat(); }
   else if (k === 'i') openInventory();
+  else if (k === 'g') throwSnow();
   else if (k === 'm') toggleMute();
   else if (k === 'n') $('mini').classList.toggle('hide');
   else if (k === 'q') $('quests').classList.toggle('hide');
@@ -759,6 +761,7 @@ function findTarget() {
   const consider = (o, d, r) => { if (d < r && d < bd) { bd = d; best = o; } };
   for (const p of props) if (p.act && !(p.when === 'xm' && !S.xm.on)) { const ix = p.ix !== undefined ? p.ix : p.x + p.w / 2, iy = p.iy !== undefined ? p.iy : p.y + p.h + 4; consider({ kind: 'prop', p, label: p.label }, dist(px, py, ix, iy), p.ir || 20); }
   for (const n of npcs) if (!n.hidden && n.state !== 'seated' && (n.talk || n.role === 'old' || n.role === 'priest')) consider({ kind: 'npc', n, label: 'Nói chuyện với ' + (n.name || 'giáo dân') }, dist(px, py, n.x, n.y), 18);
+  for (const [, p] of Net.peers) if (!p.rd) consider({ kind: 'peer', p, label: 'Gặp ' + p.name }, dist(px, py, p.x, p.y), 22);
   if (S.massPhase && S.massPhase.communion) consider({ kind: 'communion', label: 'Lên nhận Mình Thánh / xin phép lành' }, dist(px, py, priest.x, priest.y + 14), 18);
   for (const l of S.leaves) consider({ kind: 'leaf', l, label: 'Quét lá' }, dist(px, py, l.x, l.y), 14);
   if (!player.seat && inChurch()) {
@@ -786,6 +789,7 @@ function interact() {
   if (t.kind === 'leaf') { S.leaves.splice(S.leaves.indexOf(t.l), 1); P.daily.leaves++; P.charity += 1; SFX.blip(true); toast('🍂 Quét lá sân nhà thờ (' + P.daily.leaves + '/6)'); if (P.daily.leaves >= 6) qAdd('charity'); return; }
   if (t.kind === 'communion') return communionDialog();
   if (t.kind === 'npc') return talkTo(t.n);
+  if (t.kind === 'peer') return peerDialog(t.p);
   const act = ACTS[t.p.act]; if (act) act(t.p);
 }
 
@@ -880,6 +884,7 @@ const ACTS = {
       { label: '🔴 Treo quả châu', sub: 'có ' + (it.orn || 0), disabled: !(it.orn > 0), fn: () => hang('orn', 'một quả châu') },
       { label: '⭐ Treo đèn ngôi sao', sub: 'có ' + (it.star || 0), disabled: !(it.star > 0), fn: () => hang('star', 'một chiếc đèn ngôi sao') },
       ...[['glassbird', 'một chú chim thủy tinh'], ['strawstar', 'một ngôi sao rơm'], ['pinecone', 'một quả thông']].filter(([id]) => it[id] > 0).map(([id, w]) => ({ label: XITEMS[id].icon + ' Treo ' + XITEMS[id].name.toLowerCase(), sub: 'có ' + it[id], fn: () => hang(id, w) })),
+      { label: '📸 Chụp ảnh nhóm bên cây thông', sub: 'mọi người đứng quanh cây sẽ vào ảnh', fn: () => groupPhoto() },
       { label: 'Đứng ngắm cây thông', fn: () => { emote('😊'); P.peace = Math.min(100, P.peace + 1); } }]);
   },
   craft() { MG.craft(); },
@@ -913,6 +918,7 @@ const ACTS = {
   },
   arcade(p) { arcadeAPI().open(p.game); },
   arcadeBoard() { arcadeAPI().board(); },
+  advent() { adventDialog(); },
   stage() {
     const sh = S.xm.show, id = sh ? sh.cur.id : '';
     if (id === 'carol') return modal.show('Thánh ca Giáng Sinh', '<p>Ca đoàn Cêcilia đang hát mừng Chúa Giáng Sinh. Anh trưởng ca đoàn vẫy tay mời bạn lên hát cùng.</p>',
@@ -977,6 +983,7 @@ function shopDialog() {
 function itemDef(id) { return XITEMS[id] || SHOP.find(s => s.id === id); }
 function buy(id, price) {
   P.money -= price; P.items[id] = (P.items[id] || 0) + 1; P.daily.spent = (P.daily.spent || 0) + price; P.daily.bought = (P.daily.bought || 0) + 1;
+  markTried(id);
 }
 function xShop(k, v) {
   const sh = XSHOPS[k.kind];
@@ -1020,7 +1027,7 @@ function useItem(id) {
   const it = P.items, d = XITEMS[id];
   switch (d.use) {
     case 'hold': player.hold = player.hold === id ? null : id; player.carry = null; if (id === 'balloon' && player.hold) P.balloonC = pick(BALLOON_C); break;
-    case 'wear': P.look.hat = !P.look.hat; toast(P.look.hat ? '🎅 Bạn đội mũ ông già Noel.' : 'Bạn cất mũ Noel.'); save(); break;
+    case 'wear': P.look.hat = !P.look.hat; Net.look(P.look); toast(P.look.hat ? '🎅 Bạn đội mũ ông già Noel.' : 'Bạn cất mũ Noel.'); save(); break;
     case 'ring': SFX.handbell(); emote('🔔'); setBubble('Leng keng!', 2); break;
     case 'shake': emote('😊'); toast('🔮 Tuyết lấp lánh rơi quanh hang đá nhỏ trong quả cầu.'); P.peace = Math.min(100, P.peace + 1); break;
     case 'music': S.musicT = 14; toast('🎶 Hộp nhạc chơi «Jingle Bells».'); break;
@@ -1044,6 +1051,8 @@ function openInventory() {
   }
   ch.push({ label: '📖 Đọc sách kinh (' + (it.book || 0) + ')', disabled: !it.book, sub: 'Kinh Lạy Cha', fn: () => { modal.show('Sách kinh', '<p class="prayer">' + PRAYERS.ourFather + '</p><p class="prayer">' + PRAYERS.glory + '</p>', [{ label: 'Amen', fn: () => { if (!P.daily.prayed.book) { P.daily.prayed.book = 1; P.peace = Math.min(100, P.peace + 6); P.faith += 2; } } }]); } });
   ch.push({ label: '📿 Lần chuỗi Mân Côi', fn: () => startRosary(false) });
+  ch.push({ label: '📒 Sổ sưu tập món ngon & quà (' + triedCount() + '/' + COLLECT.length + ')', fn: () => collectionDialog() });
+  ch.push({ label: '🔑 Mã khôi phục (chuyển sang máy khác)', fn: () => recoveryDialog() });
   ch.push({ label: 'Đóng' });
   modal.show('Túi đồ', '<p>Tiền: <b>' + fmtMoney(P.money) + '</b> · Điện thoại: ' + (P.phoneSilent ? '🔕 im lặng' : '🔔 đang bật chuông') + '</p>', ch);
 }
@@ -1385,6 +1394,7 @@ function endMass(mass) {
 
 /* ------------------------------------------------------------------ cập nhật NPC */
 function updateNPCs(dt) {
+  buildNpcGrid();
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i];
     scriptTick(n, dt);
@@ -1405,7 +1415,7 @@ function updateNPCs(dt) {
       const tgt = n.route[0], dx = tgt[0] - n.x, dy = tgt[1] - n.y, d = Math.hypot(dx, dy), sp = n.speed * dt;
       if (n.pose === 'sit' || n.pose === 'kneel') n.pose = 'stand';
       if (d <= sp) { n.x = tgt[0]; n.y = tgt[1]; n.route.shift(); if (n.routeNodes) n.node = n.routeNodes.shift(); if (!n.route.length) { n.frame = 0; if (n.onArrive) { const f = n.onArrive; n.onArrive = null; f(n); } } }
-      else { n.x += dx / d * sp; n.y += dy / d * sp; n.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); n.animT += dt; if (n.animT > .085) { n.animT = 0; n.frame = (n.frame + 1) % 8; } }
+      else { let mx = dx / d * sp, my = dy / d * sp; if (d > 8 && AVOID_ROLES.has(n.role)) { const av = avoidVec(n, dx / d, dy / d); if (av[0] || av[1]) { const ex = av[0] * n.speed * dt, ey = av[1] * n.speed * dt; if (boxFree(n.x + mx + ex, n.y + my + ey)) { mx += ex; my += ey; } } } n.x += mx; n.y += my; n.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); n.animT += dt; if (n.animT > .085) { n.animT = 0; n.frame = (n.frame + 1) % 8; } }
       n.moving = true;
     } else {
       n.moving = false;
@@ -1636,13 +1646,13 @@ function addChat(name, text, mine) {
   while ($('chatlog').children.length > 6) $('chatlog').firstChild.remove();
   setTimeout(() => d.classList.add('old'), 15000);
 }
-Net.on('chat', ({ name, text }) => addChat(name || 'Khách', text));
+Net.on('chat', ({ p, name, text }) => { if (isMuted(p)) return; addChat(name || 'Khách', text); });
 Net.on('join', p => p && toast('👋 ' + p.name + ' đã đến giáo xứ'));
 Net.on('leave', p => p && toast(p.name + ' đã về'));
 Net.on('peace', p => { toast('🙏 ' + (p ? p.name : 'Ai đó') + ' chúc bạn bình an!'); if (S.massPhase && S.massPhase.peace && p && !P.daily.peaceGreeted.includes(p.id)) { P.daily.peaceGreeted.push(p.id); qAdd('peace'); } });
 Net.on('candle', m => { const sl = S.candles[m.prop] = S.candles[m.prop] || []; if (typeof m.slot === 'number' && m.slot >= 0 && m.slot < 12) sl[m.slot] = +m.until || 0; });
 Net.on('bell', m => { if (m.n === 9) SFX.angelus(); else SFX.bell(0, 196, .25); S.bellSwing = m.n === 9 ? 14 : 3; });
-Net.on('welcome', m => { if (m.candles) for (const k in m.candles) S.candles[k] = m.candles[k]; toast('Đã vào giáo xứ — ' + (Net.peers.size + 1) + ' người đang ở đây', 'good'); hudDirty = true; });
+Net.on('welcome', m => { if (m.name && m.name !== P.name) toast('Tên của bạn có từ không phù hợp nên mọi người sẽ thấy là «' + m.name + '».', 'warn'); if (m.candles) for (const k in m.candles) S.candles[k] = m.candles[k]; toast('Đã vào giáo xứ — ' + (Net.peers.size + 1) + ' người đang ở đây', 'good'); hudDirty = true; });
 Net.on('fallback', () => { toast('Không kết nối được máy chủ — chuyển sang chơi nhiều tab trên máy này.', 'warn'); });
 
 /* ------------------------------------------------------------------ vẽ */
@@ -1701,12 +1711,14 @@ function render() {
   for (const p of props) if (!p.flat && vis(p)) list.push({ y: p.sy, f: () => DRAW[p.k](ctx, p, S.t, S) });
   for (const n of npcs) if (!n.hidden && vis({ x: n.x - 8, y: n.y - 28, w: 16, h: 30 })) list.push({ y: n.y, f: () => drawChar(ctx, n.look, n.x, n.y, n.dir, n.pose, n.frame, n.moving, n.tool) });
   for (const d of doves) if (d.st !== 'gone' && d.z <= 0 && vis({ x: d.x - 4, y: d.y - 6, w: 8, h: 8 })) list.push({ y: d.y, f: () => drawDove(ctx, d, S.t) });
-  for (const [, p] of Net.peers) if (p.look) list.push({ y: p.y, f: () => drawChar(ctx, p.look, p.x, p.y, p.dir || 'down', p.pose || 'stand', p.frame, p.mv) });
+  for (const [, p] of Net.peers) if (p.look && !p.rd) list.push({ y: p.y, f: () => drawChar(ctx, p.look, p.x, p.y, p.dir || 'down', p.pose || 'stand', p.frame, p.mv, (p.pose || 'stand') === 'stand' ? p.h : null) });
+  for (const b of snowballs) list.push({ y: b.y + 12, f: () => drawSnowball(b) });
   const ptool = player.carry || holdTool();
   if (S.started && !player.ride) list.push({ y: player.y + .1, f: () => drawChar(ctx, P.look, player.x, player.y, player.dir, player.pose, player.frame, player.moving ? (player.run ? 2 : 1) : 0, player.pose === 'stand' ? ptool : null) });
   list.sort((a, b) => a.y - b.y); for (const d of list) d.f();
   // tuyết bông rơi trên chợ (toạ độ màn hình)
   if (S.xm.snow.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const sc = 1; ctx.fillStyle = 'rgba(255,255,255,.85)'; for (const f of S.xm.snow) ctx.fillRect(Math.round(f.x) * sc, Math.round(f.y) * sc, f.s * sc, f.s * sc); ctx.restore(); }
+  drawSplats();
   if (flashT > 0) { flashT -= camDt; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(255,255,255,' + Math.min(.8, flashT * 1.8) + ')'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
   if (S.xm.on) GARLANDS.forEach(([a, b], i) => { if (Math.max(a[0], b[0]) > cam.x - 10 && Math.min(a[0], b[0]) < cam.x + VW + 10 && Math.max(a[1], b[1]) + 30 > cam.y && Math.min(a[1], b[1]) < cam.y + VH) drawGarland(ctx, a, b, S.t, S.xm.lightsOn, i * 7); });
   for (const d of doves) if (d.z > 0) drawDove(ctx, d, S.t);
@@ -1791,7 +1803,7 @@ function drawText() {
     if (n.name && n.role !== 'xvendor' && dist(n.x, n.y, player.x, player.y) < 70) label(n.x, n.y - 30, n.name, n.role === 'priest' ? '#ffcf5a' : '#cfc6e0');
     if (n.bubbleT > 0) bubble(n.x, n.y - (n.name ? 36 : 30), n.bubble);
   }
-  for (const [, p] of Net.peers) { if (!near(p.x, p.y)) continue; label(p.x, p.y - 30, p.name, '#7fe0ff'); if (p.bubbleT > 0) bubble(p.x, p.y - 36, p.bubble); }
+  for (const [, p] of Net.peers) { if (!near(p.x, p.y) || p.rd) continue; label(p.x, p.y - 30, p.name, '#7fe0ff'); if (p.g) label(p.x, p.y - 37, '🎮 ' + arcShort(p.g), '#ffd84a'); else if (p.bubbleT > 0 && !isMuted(p)) bubble(p.x, p.y - 36, p.bubble); }
   if (!S.started) return;
   // biển tên: khu vực (thấy từ xa) và tên món của các quầy gần
   const tag = (x, y, text, col, bg) => {
@@ -1863,7 +1875,7 @@ function updateHUD(dt) {
     $('massC').textContent = caption(ph);
   } else mb.style.display = 'none';
   if (!S.call) $('callout').style.display = 'none'; else if (inChurch()) $('callout').style.display = 'block';
-  $('musBtn').textContent = SFX.muted ? '🔇' : '🔊';
+  $('musBtn').textContent = SFX.muted ? '🔇' : P.music === false ? '🔈' : '🔊';
 }
 function rankNext(xp) { let cur = 0, nxt = null, name = RANKS[0][1]; for (let i = 0; i < RANKS.length; i++) { if (xp >= RANKS[i][0]) { cur = RANKS[i][0]; name = RANKS[i][1]; nxt = RANKS[i + 1]; } } return { pct: nxt ? (xp - cur) / (nxt[0] - cur) * 100 : 100, label: name }; }
 function caption(ph) {
@@ -1957,7 +1969,7 @@ function step(dt) {
   const m = S.minute; S.night = m < 400 ? (400 - m) / 40 * .5 : m > 1050 ? Math.min(.72, (m - 1050) / 100 * .72) : 0;
   if (!S.paused || Net.mode !== 'solo') updateSchedule(dt);
   updatePlayer(dt);
-  updateNPCs(dt);
+  updateNPCs(dt); updateSnow(dt); S.adventN = adventShown();
   Net.tick(dt);
   target = (modal.open || MG.active) ? null : findTarget();
   if (MG.tick) MG.tick(dt);
@@ -1974,9 +1986,12 @@ function step(dt) {
   SFX.carol(dt, singing && dStage < 420, .015 + .05 * Math.max(0, 1 - dStage / 420));
   const dance = !quietMG && S.xm.danceOn && dStage < 460;
   if (S.musicT > 0) S.musicT -= dt;
-  SFX.musicBox(dt, !quietMG && !singing && ((area === 'market' && !S.mass) || dance || S.musicT > 0), dance ? .02 + .06 * Math.max(0, 1 - dStage / 460) : S.musicT > 0 ? .05 : .022);
+  const music = P.music !== false;
+  SFX.chip(dt, music && area === 'arcade' && !quietMG, .014);
+  SFX.hymn(dt, music && area === 'church' && !S.mass && !singing && !quietMG, .018);
+  SFX.musicBox(dt, !quietMG && !singing && ((music && area === 'market' && !S.mass) || dance || S.musicT > 0), dance ? .02 + .06 * Math.max(0, 1 - dStage / 460) : S.musicT > 0 ? .05 : .022);
   // mạng
-  netT -= dt; if (netT <= 0 && Net.mode !== 'solo') { netT = .1; Net.state({ x: Math.round(player.x), y: Math.round(player.y), dir: player.dir, pose: player.pose, mv: player.moving ? 1 : 0, area: areaAt(player.x, player.y).id }); }
+  netT -= dt; if (netT <= 0 && Net.mode !== 'solo') { netT = .1; Net.state(netState()); }
   saveT -= dt; if (saveT <= 0) { saveT = 5; save(); }
   updateHUD(dt);
   miniT -= dt; if (miniT <= 0 && !$('mini').classList.contains('hide')) { miniT = .25; drawMini(); }
@@ -2106,15 +2121,24 @@ function begin() {
   toast('✝ ' + (S.lit.feastName || S.lit.label) + ' — áo lễ màu ' + S.lit.colorName + '.');
   if (!localStorage.getItem('church.help')) { localStorage.setItem('church.help', '1'); setTimeout(showHelp, 600); }
 }
-function toggleMute() { SFX.setMuted(!SFX.muted); P.muted = SFX.muted; hudDirty = true; }
+function toggleMute() {
+  if (SFX.muted) { SFX.setMuted(false); P.music = true; toast('🔊 Bật âm thanh và nhạc nền'); }
+  else if (P.music !== false) { P.music = false; toast('🔈 Tắt nhạc nền, vẫn giữ tiếng động'); }
+  else { SFX.setMuted(true); toast('🔇 Tắt hết âm thanh'); }
+  P.muted = SFX.muted; hudDirty = true; save();
+}
 $('musBtn').onclick = () => toggleMute();
 function showHelp() {
-  modal.show('Cách chơi', '<div class="help"><p><b>Mục tiêu:</b> sống một ngày ở giáo xứ — đi lễ đúng giờ, theo đúng nghi thức, cầu nguyện và làm việc bác ái.</p>' +
+  modal.show('Cách chơi', '<div class="help"><p><b>Christmas Day</b> là lễ hội Giáng Sinh ở Giáo Xứ Bình An. Không có nhiệm vụ bắt buộc: cứ dạo chơi tự do, gặp gỡ mọi người, dự Thánh Lễ và vui hội.</p>' +
+    '<p>🎄 <b>Chợ Giáng Sinh</b> (phía đông): 120 gian ăn uống và quà, sân khấu, ngựa gỗ, đu quay, sân băng, ông già Noel. Mua bằng <b>đồng vàng</b> 🪙.</p>' +
+    '<p>🎮 <b>Khu trò chơi</b> (mép đông chợ): 10 trò chơi miễn phí, chơi càng giỏi càng được nhiều đồng vàng để tiêu ở chợ. Có bảng xếp hạng cả giáo xứ và lịch Mùa Vọng mở mỗi ngày một ô.</p>' +
+    '<p>⛪ <b>Thánh Lễ</b> lúc 7:00 và 17:30: làm theo khung hướng dẫn phía trên (Đứng / Ngồi / Quỳ, thưa lời đáp).</p>' +
     '<p><span class="key">←↑↓→</span>/<span class="key">WASD</span> đi · <span class="key">Shift</span> chạy · <span class="key">E</span> tương tác / vào–ra ghế</p>' +
     '<p><span class="key">F</span> đứng/ngồi · <span class="key">K</span> quỳ · <span class="key">R</span> thưa lời đáp · <span class="key">B</span> chúc bình an</p>' +
     '<p><span class="key">P</span> tắt chuông điện thoại · <span class="key">Y</span> lần chuỗi · <span class="key">I</span> túi đồ · <span class="key">T</span> trò chuyện · <span class="key">1-4</span> biểu cảm</p>' +
-    '<p><span class="key">Q</span> ẩn nhiệm vụ · <span class="key">N</span> bản đồ · <span class="key">M</span> âm thanh · <span class="key">H</span> trợ giúp</p>' +
-    '<p class="dim">Lễ lúc 7:00 và 17:30. Trong lễ hãy làm theo khung hướng dẫn phía trên (Đứng / Ngồi / Quỳ). Ngồi ghế đá hoặc ngồi trong nhà thờ khi chưa có lễ để thời gian trôi nhanh hơn.</p></div>', [{ label: 'Bắt đầu thôi!' }]);
+    '<p><span class="key">G</span> ném tuyết (ngoài trời) · <span class="key">E</span> cạnh người chơi khác: chào, tặng quà, ẩn tin nhắn</p>' +
+    '<p><span class="key">Q</span> ẩn bảng sân khấu · <span class="key">N</span> bản đồ · <span class="key">M</span> âm thanh / nhạc nền · <span class="key">H</span> trợ giúp</p>' +
+    '<p class="dim">Mỗi sáng có thêm 20 đồng vàng. Ngồi ghế đá hoặc ngồi trong nhà thờ khi chưa có lễ để thời gian trôi nhanh hơn (chỉ khi chơi một mình).</p></div>', [{ label: 'Bắt đầu thôi!' }]);
 }
 
 /* ------------------------------------------------------------------ cảm ứng */
@@ -2146,6 +2170,191 @@ const lectorSeatObj = seats.find(s => s.row === 20 && s.tx === 33); if (lectorSe
 S.plan = dayPlan(0); S.lit = S.plan.lit; S.date = S.plan.date;
 setupStart(); setupTouch(); fitText();
 addEventListener('beforeunload', () => { save(); Net.leave(); });
+/* =====================================================================
+   CHƠI CÙNG NHAU, SƯU TẬP, LỊCH MÙA VỌNG, MÃ KHÔI PHỤC, NHẠC, NPC NÉ NHAU
+   ===================================================================== */
+const arcShort = g => { const d = ARCADE.find(a => a.id === g); return d ? d.name : 'trò chơi'; };
+function netState() {
+  const st = { x: Math.round(player.x), y: Math.round(player.y), dir: player.dir, pose: player.pose, mv: player.moving ? (player.run ? 2 : 1) : 0, area: areaAt(player.x, player.y).id };
+  const tool = player.carry || holdTool(); if (tool && player.pose === 'stand' && !player.ride) st.h = tool;
+  if (player.ride) st.rd = (player.ride.wheel ? 'w' : 'c') + player.ride.slot;
+  if (MG.active === 'arcade' && MG.gameId) st.g = MG.gameId;
+  return st;
+}
+/* người chơi khác đang cưỡi ngựa gỗ / ngồi đu quay: đặt vào đúng chỗ để vẽ cùng NPC */
+function syncPeerRides() {
+  const xm = S.xm;
+  for (let i = 0; i < 6; i++) if (xm.riders[i] && xm.riders[i].peer) xm.riders[i] = null;
+  for (let i = 0; i < 8; i++) if (xm.wheel[i] && xm.wheel[i].peer) xm.wheel[i] = null;
+  for (const [, p] of Net.peers) {
+    if (!p.rd || !p.look) continue;
+    const arr = p.rd[0] === 'w' ? xm.wheel : xm.riders, i = +p.rd[1];
+    if (i < arr.length && !(arr[i] && arr[i].me)) arr[i] = { look: p.look, peer: true };
+  }
+}
+/* ---- gặp người chơi khác: chào, tặng quà, ẩn tin nhắn ---- */
+function isMuted(p) { return !!p && (P.mutedNames || []).includes(p.name); }
+function peerDialog(p) {
+  const it = P.items, muted = isMuted(p), sent = P.daily.giftCoins || 0;
+  const gifts = Object.keys(XITEMS).filter(id => (it[id] || 0) > 0 && XITEMS[id].price > 0).slice(0, 8);
+  modal.show('👤 ' + p.name, '<p>Người chơi trong giáo xứ' + (p.g ? ', đang chơi <b>' + esc(arcShort(p.g)) + '</b>' : '') + '.</p><p class="dim">Bạn có ' + fmtMoney(P.money) + '. Mỗi ngày tặng tối đa 100 đồng vàng.</p>', [
+    { label: '👋 Chào ' + p.name, fn: () => { emote('👋'); setBubble('Chào ' + p.name + '!', 2.5); } },
+    ...gifts.map(id => ({ label: '🎁 Tặng ' + XITEMS[id].icon + ' ' + XITEMS[id].name, sub: 'bạn có ' + it[id], fn: () => sendGift(p, id, 0) })),
+    { label: '🪙 Tặng 10 đồng vàng', disabled: P.money < 10 || sent + 10 > 100, sub: 'hôm nay đã tặng ' + sent + '/100', fn: () => sendGift(p, null, 10) },
+    { label: muted ? '🔈 Hiện lại tin nhắn của ' + p.name : '🔇 Ẩn tin nhắn của ' + p.name, fn: () => { const L = P.mutedNames = P.mutedNames || []; if (muted) L.splice(L.indexOf(p.name), 1); else L.push(p.name); toast(muted ? 'Đã hiện lại tin nhắn của ' + p.name + '.' : 'Đã ẩn tin nhắn của ' + p.name + '. Gặp lại bạn ấy để hiện lại.'); save(); } },
+    { label: 'Đóng' }]);
+}
+function sendGift(p, item, coins) {
+  if (!Net.peers.has(p.id)) { toast(p.name + ' đã rời đi.', 'warn'); return; }
+  if (item) { if (!(P.items[item] > 0)) return; P.items[item]--; if (player.hold === item && !(P.items[item] > 0)) player.hold = null; }
+  if (coins) { if (P.money < coins) return; P.money -= coins; P.daily.giftCoins = (P.daily.giftCoins || 0) + coins; }
+  Net.send({ t: 'gift', to: p.id, item: item || undefined, coins });
+  P.charity += 2; SFX.coin(); setBubble('🎁 Tặng ' + p.name + '!', 2.5);
+  toast('🎁 Bạn đã tặng ' + p.name + ' ' + (item ? XITEMS[item].name.toLowerCase() : fmtMoney(coins)) + '.', 'good'); save(); hudDirty = true;
+}
+Net.on('gift', ({ p, item, coins }) => {
+  const okItem = item && XITEMS[item], c = Math.min(10, coins | 0);
+  if (!okItem && !c) return;
+  if (okItem) P.items[item] = (P.items[item] || 0) + 1;
+  if (c) P.money += c;
+  SFX.chime(); toast('🎁 ' + (p ? p.name : 'Một người chơi') + ' tặng bạn ' + (okItem ? XITEMS[item].icon + ' ' + XITEMS[item].name.toLowerCase() : fmtMoney(c)) + '!', 'good'); save(); hudDirty = true;
+});
+/* ---- ném tuyết (G): trúng người chơi khác thì họ thấy vết tuyết, trúng NPC thì NPC kêu lên ---- */
+const snowballs = [], puffs = []; let snowCD = 0, splatT = 0, splats = [];
+function throwSnow() {
+  if (player.seat || player.ride || player.bench || modal.open) return;
+  const a = areaAt(player.x, player.y).id; if (a === 'church' || a === 'sacristy') { toast('Không ném tuyết trong nhà thờ nhé.', 'warn'); return; }
+  if (snowCD > 0) return; snowCD = .6;
+  const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[player.dir] || [0, 1];
+  snowballs.push({ x: player.x + D[0] * 6, y: player.y - 12 + D[1] * 4, dx: D[0], dy: D[1], t: 0, mine: true });
+  Net.send({ t: 'snow', x: Math.round(player.x), y: Math.round(player.y), dx: D[0], dy: D[1] });
+  SFX.tone(380, .06, { type: 'triangle', vol: .04 });
+}
+Net.on('snow', m => snowballs.push({ x: m.x + m.dx * 6, y: m.y - 12 + m.dy * 4, dx: m.dx, dy: m.dy, t: 0, mine: false }));
+Net.on('snowhit', p => {
+  splatT = 1.6; splats = Array.from({ length: 6 }, () => [Math.random() * VW, Math.random() * VH, 7 + Math.random() * 12]);
+  SFX.tone(220, .12, { type: 'triangle', vol: .05 }); toast('❄ ' + (p ? p.name : 'Ai đó') + ' ném tuyết trúng bạn! Nhấn G để ném lại.');
+});
+function updateSnow(dt) {
+  if (snowCD > 0) snowCD -= dt; if (splatT > 0) splatT -= dt;
+  for (let i = snowballs.length - 1; i >= 0; i--) {
+    const b = snowballs[i]; b.t += dt; b.x += b.dx * 210 * dt; b.y += b.dy * 210 * dt;
+    let done = b.t > .55 || solidAt(b.x, b.y + 12);
+    if (!done && b.mine) {
+      for (const [id, p] of Net.peers) if (!p.rd && Math.abs(p.x - b.x) < 8 && b.y > p.y - 26 && b.y < p.y + 2) { Net.send({ t: 'snowhit', to: id }); toast('❄ Trúng ' + p.name + '!', 'good'); done = true; break; }
+      if (!done) for (const n of npcs) if (!n.hidden && n.role !== 'priest' && n.state !== 'seated' && Math.abs(n.x - b.x) < 7 && b.y > n.y - 24 && b.y < n.y + 2) { say(n, pick(['Ối!', 'Hihi, lạnh quá!', 'Ném lại nè!', '❄❄', 'Trúng rồi!']), 2); done = true; break; }
+    }
+    if (done) { puffs.push({ x: b.x, y: b.y, t: .35 }); snowballs.splice(i, 1); }
+  }
+  for (let i = puffs.length - 1; i >= 0; i--) { puffs[i].t -= dt; if (puffs[i].t <= 0) puffs.splice(i, 1); }
+}
+function drawSnowball(b) {
+  ctx.fillStyle = 'rgba(30,30,60,.25)'; ctx.fillRect(Math.round(b.x) - 2, Math.round(b.y) + 12, 4, 1);
+  disc(ctx, '#c8d4e4', Math.round(b.x), Math.round(b.y), 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 1, 2, 1);
+}
+function drawSplats() {
+  for (const q of puffs) { ctx.fillStyle = 'rgba(244,248,252,' + q.t * 2.5 + ')'; for (let k = 0; k < 5; k++) ctx.fillRect(Math.round(q.x + Math.cos(k * 1.3) * (1 - q.t) * 12), Math.round(q.y + Math.sin(k * 1.3) * (1 - q.t) * 8), 2, 2); }
+  if (splatT <= 0) return;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, splatT);
+  for (const [x, y, r] of splats) { disc(ctx, '#dfe8f0', x, y, r); disc(ctx, '#ffffff', x - 1, y - 1, r - 2); for (let k = 0; k < 6; k++) disc(ctx, '#f4f8fc', x + Math.cos(k) * r * 1.2, y + Math.sin(k) * r * 1.2, 2); }
+  ctx.restore();
+}
+/* ---- ảnh nhóm bên cây thông: cắt cảnh quanh cây, phóng to, thêm khung và chú thích ---- */
+function groupPhoto() {
+  const T = MKT.tree, cx = T.x + T.w / 2, cy = T.y + T.h - 30;
+  SFX.tone(1200, .05, { type: 'square', vol: .04 }); SFX.tone(800, .08, { type: 'square', vol: .03, at: .05 });
+  requestAnimationFrame(() => {
+    const W = 200, H = 128, K = 3, pad = 14;
+    const sx = clamp(Math.round(cx - cam.x - W / 2), 0, CVW - W), sy = clamp(Math.round(cy - cam.y - H / 2), 0, CVH - H);
+    const c = document.createElement('canvas'); c.width = W * K + pad * 2; c.height = H * K + pad * 2 + 64;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(cv, sx, sy, W, H, pad, pad, W * K, H * K);
+    g.strokeStyle = '#1a1420'; g.lineWidth = 2; g.strokeRect(pad, pad, W * K, H * K);
+    const names = [P.name].concat([...Net.peers.values()].filter(p => dist(p.x, p.y, cx, cy + 30) < 170).map(p => p.name));
+    g.fillStyle = '#9d2428'; g.font = '30px VT323, monospace'; g.textAlign = 'center';
+    g.fillText('Christmas Day · Giáo Xứ Bình An · ' + S.date.toLocaleDateString('vi-VN'), c.width / 2, H * K + pad + 34);
+    g.fillStyle = '#3a3450'; g.font = '22px VT323, monospace'; g.fillText(names.slice(0, 8).join(' · ') + (names.length > 8 ? ' …' : ''), c.width / 2, H * K + pad + 58);
+    const url = c.toDataURL('image/png'); flashT = .5;
+    P.photos = (P.photos || 0) + 1; P.peace = Math.min(100, P.peace + 2); save();
+    modal.show('📸 Ảnh nhóm bên cây thông', '<img src="' + url + '" style="width:100%;image-rendering:pixelated;border:2px solid #4a4360"><p><a href="' + url + '" download="christmas-day.png" style="color:var(--accent)">⬇ Tải ảnh về máy</a></p>', [{ label: 'Đóng' }]);
+  });
+}
+/* ---- sổ sưu tập: các món đã thử ở chợ; mốc thưởng ---- */
+const COLLECT = [...new Set(STALLS.map(r => r[0]))].filter(id => XITEMS[id] && XITEMS[id].price > 0);
+const COLLECT_MS = [[10, 10], [25, 15], [50, 20], [80, 30], [COLLECT.length, 60]];
+const triedCount = () => Object.keys(P.tried || {}).filter(id => COLLECT.includes(id)).length;
+function markTried(id) {
+  if (!COLLECT.includes(id)) return; P.tried = P.tried || {}; if (P.tried[id]) return;
+  P.tried[id] = 1; const n = triedCount();
+  const ms = COLLECT_MS.find(([k]) => k === n);
+  if (ms) { P.money += ms[1]; SFX.chime(); toast('📒 Sổ sưu tập: đã thử ' + n + ' món! Thưởng ' + fmtMoney(ms[1]) + '.', 'good'); }
+  else toast('📒 Món mới trong sổ sưu tập (' + n + '/' + COLLECT.length + ')');
+}
+const _iconURL = {};
+const iconURL = id => _iconURL[id] || (_iconURL[id] = itemIcon(id).toDataURL());
+function collectionDialog() {
+  const T = P.tried || {}, n = triedCount();
+  const next = COLLECT_MS.find(([k]) => k > n);
+  modal.show('📒 Sổ sưu tập (' + n + '/' + COLLECT.length + ')', '<p>Mỗi món mua ở chợ lần đầu được đánh dấu. ' + (next ? 'Đủ ' + next[0] + ' món được thưởng ' + fmtMoney(next[1]) + '.' : 'Bạn đã thử hết mọi món — tuyệt vời!') + '</p><div class="coll">' +
+    COLLECT.map(id => '<img src="' + iconURL(id) + '" title="' + esc(XITEMS[id].name + (T[id] ? '' : ' (chưa thử)')) + '"' + (T[id] ? '' : ' class="no"') + '>').join('') + '</div>', [{ label: 'Đóng' }]);
+}
+/* ---- lịch Mùa Vọng: mỗi ngày lễ hội mở một ô, 24 ô rồi quay lại từ đầu ---- */
+const ADVENT = [{ coins: 5 }, { item: 'cane' }, { coins: 8 }, { item: 'cocoa' }, { item: 'gingerman' }, { coins: 10 }, { item: 'orn' }, { item: 'cotton' }, { coins: 12 }, { item: 'star' }, { item: 'chocofruit' }, { coins: 15 },
+  { item: 'jbell' }, { item: 'macaron' }, { coins: 15 }, { item: 'globe' }, { item: 'strawstar' }, { coins: 20 }, { item: 'musicbox' }, { item: 'lebkuchen' }, { coins: 20 }, { item: 'teddy' }, { item: 'snowmanplush' }, { coins: 50, item: 'angel' }];
+function adventShown() { const A = P.advent; if (!A || !A.n) return 0; return A.n % 24 === 0 ? 24 : A.n % 24; }
+function adventDialog() {
+  const A = P.advent = P.advent || { n: 0, day: -1 };
+  const done = A.day === S.dayIdx, cur = A.n % 24;
+  const cell = i => { const open = i < (done ? (cur === 0 ? 24 : cur) : cur), r = ADVENT[i]; return '<div class="adv' + (open ? ' open' : '') + (i === cur && !done ? ' now' : '') + '">' + (open ? (r.item && XITEMS[r.item] ? XITEMS[r.item].icon : '🪙') : (i + 1)) + '</div>'; };
+  const grid = '<div class="advgrid">' + ADVENT.map((_, i) => cell(i)).join('') + '</div>';
+  if (done) { modal.show('🗓 Lịch Mùa Vọng', '<p>Hôm nay bạn đã mở ô số ' + (cur === 0 ? 24 : cur) + '. Quay lại vào ngày lễ hội mai nhé!</p>' + grid, [{ label: 'Đóng' }]); return; }
+  modal.show('🗓 Lịch Mùa Vọng', '<p>Mỗi ngày lễ hội được mở một ô. Hôm nay là ô số <b>' + (cur + 1) + '</b>.</p>' + grid, [{ label: '🎁 Mở ô số ' + (cur + 1), fn: () => {
+    const r = ADVENT[cur]; A.n++; A.day = S.dayIdx; const got = [];
+    if (r.item && XITEMS[r.item]) { P.items[r.item] = (P.items[r.item] || 0) + 1; got.push(XITEMS[r.item].icon + ' ' + XITEMS[r.item].name.toLowerCase()); }
+    const c = r.coins || (r.item && !XITEMS[r.item] ? 10 : 0); if (c) { P.money += c; got.push(fmtMoney(c)); }
+    SFX.chime(); toast('🗓 Ô số ' + (cur + 1) + ': ' + got.join(' và ') + '!', 'good'); save(); hudDirty = true;
+  } }, { label: 'Để sau' }]);
+}
+/* ---- mã khôi phục: chép toàn bộ tiến trình sang máy khác ---- */
+function saveCode() { save(); return 'CD1.' + btoa(unescape(encodeURIComponent(JSON.stringify(P)))); }
+function loadCode(code) {
+  try { const o = JSON.parse(decodeURIComponent(escape(atob(String(code).trim().replace(/^CD1\./, ''))))); if (!o || typeof o !== 'object' || !o.name) return false; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); return true; }
+  catch (e) { return false; }
+}
+function recoveryDialog() {
+  const code = P.name ? saveCode() : '';
+  modal.show('🔑 Mã khôi phục', (code ? '<p>Chép mã này cất đi. Ở máy khác, dán vào ô bên dưới để lấy lại nhân vật, đồ đạc, đồng vàng và kỷ lục.</p><textarea id="rcOut" readonly rows="3" class="rc">' + code + '</textarea><p><button class="btn" id="rcCopy">📋 Chép mã</button></p>' : '') +
+    '<p>Dán mã khôi phục:</p><textarea id="rcIn" rows="3" class="rc" placeholder="CD1.…"></textarea><p><button class="btn" id="rcLoad">↺ Khôi phục từ mã</button></p><p class="dim">Khôi phục sẽ thay nhân vật đang lưu trên máy này.</p>', [{ label: 'Đóng' }]);
+  document.querySelectorAll('#mBody textarea').forEach(t => t.addEventListener('keydown', e => e.stopPropagation()));
+  if ($('rcCopy')) $('rcCopy').onclick = () => { const t = $('rcOut'); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast('Đã chép mã khôi phục.', 'good'), () => { document.execCommand('copy'); toast('Đã chọn mã, nhấn Ctrl+C để chép.'); }); };
+  $('rcLoad').onclick = () => { if (loadCode($('rcIn').value)) { toast('Khôi phục thành công, đang tải lại…', 'good'); setTimeout(() => location.reload(), 600); } else toast('Mã không hợp lệ.', 'warn'); };
+}
+/* ---- NPC đi bộ né nhau và né người chơi (lưới 32px dựng mỗi khung) ---- */
+const AVOID_ROLES = new Set(['shopper', 'visitor', 'pilgrim', 'playkid', 'kid', 'balloonman']);
+const npcGrid = new Map();
+function buildNpcGrid() {
+  npcGrid.clear();
+  const put = o => { const k = (o.x >> 5) + ',' + (o.y >> 5); let L = npcGrid.get(k); if (!L) npcGrid.set(k, L = []); L.push(o); };
+  for (const n of npcs) if (!n.hidden && n.state !== 'seated') put(n);
+  if (S.started && !player.ride) put(player);
+}
+function avoidVec(n, fx, fy) {
+  let ax = 0, ay = 0; const cx = n.x >> 5, cy = n.y >> 5;
+  for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gy = cy - 1; gy <= cy + 1; gy++) {
+    const L = npcGrid.get(gx + ',' + gy); if (!L) continue;
+    for (const o of L) {
+      if (o === n) continue;
+      const dx = n.x - o.x, dy = n.y - o.y, d2 = dx * dx + dy * dy; if (d2 > 196 || d2 < .01) continue;
+      const d = Math.sqrt(d2), k = (14 - d) / 14;
+      ax += dx / d * k; ay += dy / d * k;
+      // người ngay phía trước: bước chếch sang phải để vượt qua thay vì đẩy nhau
+      if (-(dx * fx + dy * fy) / d > .6) { ax += -fy * k * .8; ay += fx * k * .8; }
+    }
+  }
+  const m = Math.hypot(ax, ay); return m > 1 ? [ax / m, ay / m] : [ax, ay];
+}
+
 window.__church = { S, get P() { return P; }, player, npcs, Net, timeAt, dayPlan, MG, ACTS, XM, useItem, talkTo, arcade: arcadeAPI };   // tiện gỡ lỗi
 requestAnimationFrame(frame);
 })();

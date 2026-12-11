@@ -57,6 +57,9 @@ const SFX = (() => {
     ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', .5], ['E4', 4],
     ['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', .5], ['F4', 1], ['E4', 1], ['E4', 1], ['E4', .5], ['E4', .5], ['G4', 1], ['G4', 1], ['F4', 1], ['D4', 1], ['C4', 4],
   ];
+  /* Deck the Halls (dân ca xứ Wales, phạm vi công cộng) — nhạc nền 8-bit ở khu trò chơi */
+  const DECK_A = [['G4', 1.5], ['F4', .5], ['E4', 1], ['D4', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['C4', 1], ['D4', .5], ['E4', .5], ['F4', .5], ['D4', .5], ['E4', 1.5], ['D4', .5], ['C4', 1], ['B3', 1], ['C4', 2]];
+  const DECK = DECK_A.concat(DECK_A, [['D4', 1.5], ['E4', .5], ['F4', 1], ['D4', 1], ['E4', 1.5], ['F4', .5], ['G4', 1], ['D4', 1], ['E4', .5], ['F4', .5], ['G4', 1], ['A4', .5], ['B4', .5], ['C5', 1], ['B4', 1], ['A4', 1], ['G4', 2]], DECK_A, [['R', 4]]);
   const CAROLS = JOY.concat([['R', 4]], SILENT_NIGHT, [['R', 4]]);
   /* Máy phát giai điệu nền: hộp nhạc ở chợ, ca đoàn hát thánh ca */
   const players = {};
@@ -66,6 +69,7 @@ const SFX = (() => {
     st.t -= dt; if (st.t > 0) return;
     const [n, d] = mel[st.i % mel.length], beat = opt.beat || .4, f = NOTE((MIDI[n] || 60) + (opt.oct || 0));
     if (n === 'R') { }
+    else if (opt.chip) { tone(f, d * beat * .8, { type: 'square', vol: opt.vol, attack: .004, release: .05 }); tone(f / 4, d * beat * .5, { type: 'triangle', vol: opt.vol * 1.6, attack: .004, release: .05 }); if (d >= 1) tone(f / 2, beat * .4, { type: 'square', vol: opt.vol * .4, at: d * beat * .5, attack: .004, release: .04 }); }
     else if (opt.box) { tone(f, d * beat + .3, { type: 'sine', vol: opt.vol, attack: .003, release: d * beat }); tone(f * 2, .25, { type: 'sine', vol: opt.vol * .3, attack: .002, release: .2 }); }
     else { tone(f, d * beat * .95, { type: 'triangle', vol: opt.vol, attack: .05, release: .12 }); tone(f / 2, d * beat * .95, { type: 'sine', vol: opt.vol * .5, attack: .06, release: .12 }); tone(f * 1.26, d * beat * .9, { type: 'sine', vol: opt.vol * .25, attack: .08, release: .12 }); }
     st.t = d * beat; st.i++;
@@ -98,6 +102,8 @@ const SFX = (() => {
   return {
     ctx, tone, bell, handbell, organChord, phone, chirp, blip, coin, step, ambient, NOTE, MIDI, SILENT_NIGHT, JOY, JINGLE,
     musicBox(dt, on, vol = .03) { melodyTick('box', dt, on, JINGLE, { box: true, oct: 12, vol, beat: .32 }); },
+    chip(dt, on, vol = .014) { melodyTick('chip', dt, on, DECK, { chip: true, vol, beat: .2 }); },
+    hymn(dt, on, vol = .018) { melodyTick('hymn', dt, on, SILENT_NIGHT, { vol, beat: .62 }); },
     carol(dt, on, vol = .05) { melodyTick('carol', dt, on, CAROLS, { vol, beat: .45 }); },
     chime() { [76, 79, 84, 88, 91].forEach((n, i) => tone(NOTE(n), .9, { type: 'sine', vol: .05, at: i * .09, attack: .003, release: .8 })); },
     organ(on) { if (on && !organOn) { organTimer = 0; } organOn = on; }, organTick,

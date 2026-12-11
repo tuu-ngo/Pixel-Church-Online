@@ -30,17 +30,18 @@ Nếu trang tĩnh được host ở nơi khác (ví dụ Cloudflare Pages), sử
 | Phím | Việc |
 |---|---|
 | ←↑↓→ / WASD, Shift | đi, chạy (tốn năng lượng, không nên chạy trong nhà thờ) |
-| E / Enter | tương tác, vào / ra hàng ghế |
+| E / Enter | tương tác, vào / ra hàng ghế; đứng cạnh người chơi khác để chào, tặng quà, ẩn tin nhắn |
+| G | ném tuyết (ngoài trời) |
 | F | đứng ↔ ngồi (khi ở ghế) |
 | K | quỳ |
 | R | thưa lời đáp khi linh mục xướng |
 | B | chúc bình an (trong phần Chúc bình an) |
 | P | tắt chuông điện thoại |
 | Y | lần chuỗi Mân Côi |
-| I | túi đồ (bánh mì, nước, sách kinh) |
+| I | túi đồ (đồ đã mua, sổ sưu tập, mã khôi phục) |
 | T | trò chuyện (chế độ online) |
 | 1–4 | biểu cảm 🙏 ✝ 😊 👋 |
-| Q / N / M / H | ẩn bảng sân khấu / bản đồ nhỏ / âm thanh / trợ giúp |
+| Q / N / M / H | ẩn bảng sân khấu / bản đồ nhỏ / âm thanh (bật hết → tắt nhạc nền → tắt hết) / trợ giúp |
 
 Trên điện thoại có cần điều khiển ảo và nút bấm.
 
@@ -93,6 +94,16 @@ Trên điện thoại có cần điều khiển ảo và nút bấm.
 **Tiền trong game** là đồng vàng (không dùng tiền thật). Nhân vật mới có 100 đồng vàng, mỗi sáng được thêm 20. Save cũ tính bằng ₫ được tự đổi sang (1 đồng vàng = 1.000₫ cũ).
 
 **Online**: không cần mã phòng, ai chọn "Chơi online cùng mọi người" cũng vào chung một giáo xứ (tối đa 80 người cùng lúc). Mọi người trong phòng dùng chung đồng hồ nên cùng dự một Thánh Lễ. Thấy nhau đi lại, ngồi, quỳ, biểu cảm, trò chuyện, chúc bình an cho nhau, thắp nến và kéo chuông cho cả phòng. Nếu không kết nối được máy chủ, game tự chuyển sang chế độ nhiều tab trên cùng máy.
+- Thấy cả đồ người khác đang cầm (bóng bay, đèn), mũ Noel, người đang cưỡi ngựa gỗ hay ngồi đu quay, và đang chơi trò gì ở khu trò chơi.
+- Ném tuyết vào nhau (G), tặng đồ hoặc đồng vàng cho người chơi khác (tối đa 100 đồng vàng mỗi ngày), chụp ảnh nhóm bên cây thông và tải về.
+- Bảng xếp hạng chung của cả giáo xứ cho từng trò ở khu trò chơi (top 10, điểm vượt mức hợp lý bị bỏ).
+- Phòng công khai nên máy chủ lọc từ tục trong chat và tên, chặn gửi dồn dập (quá 5 câu trong 10 giây bị khoá 20 giây), kiểm tra toạ độ và giới hạn số tin mỗi giây. Có thể ẩn tin nhắn của một người.
+
+**Sổ sưu tập và lịch Mùa Vọng**: món mua ở chợ lần đầu được ghi vào sổ sưu tập (I → Sổ sưu tập), đủ 10/25/50/80/tất cả món thì được thưởng. Lịch Mùa Vọng cạnh người tuyết ở chợ mở mỗi ngày lễ hội một ô quà, 24 ô.
+
+**Mã khôi phục**: tiến trình lưu trong trình duyệt. Muốn chuyển sang máy khác thì vào I → Mã khôi phục, chép mã rồi dán ở máy kia.
+
+**Nhạc nền** theo khu: hộp nhạc Jingle Bells ở chợ, Đêm Thánh Vô Cùng nhẹ trong nhà thờ (ngoài giờ lễ), Deck the Halls 8-bit ở khu trò chơi. Các giai điệu đều thuộc phạm vi công cộng.
 
 ## Cấu trúc
 
@@ -107,6 +118,7 @@ public/            trang game (HTML/CSS/JS thuần, không cần build)
   js/main.js       vòng lặp game, Thánh Lễ, NPC, mini-game, HUD
 worker/index.js    Cloudflare Worker + Durable Object (production)
 server/dev-server.js  máy chủ Node cho máy cá nhân / LAN (cùng giao thức)
+server/room-core.mjs  phần dùng chung của hai máy chủ: kiểm tra dữ liệu, lọc chat, bảng xếp hạng
 ```
 
 ## Ghi chú nội dung

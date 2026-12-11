@@ -139,3 +139,19 @@ body.touch #keysbar{display:none}
 @keyframes pop{from{transform:translateX(var(--tx,0)) scale(.92);opacity:0}to{opacity:1}}
 #callout,#mass,#prompt,#alarm{--tx:-50%}
 @keyframes shake{0%,100%{margin-left:0}25%{margin-left:-2px}75%{margin-left:2px}}
+/* sổ sưu tập, lịch Mùa Vọng, mã khôi phục */
+.coll{display:flex;flex-wrap:wrap;gap:3px;margin:.4em 0;max-height:46vh;overflow:auto}
+.coll img{width:28px;height:28px;image-rendering:pixelated;background:#2a2438;border:1px solid #4a4360;border-radius:3px}
+.coll img.no{filter:grayscale(1) brightness(.35);opacity:.6}
+.advgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:.5em auto;max-width:300px}
+.adv{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#7a1e24;border:2px solid #c8a24a;border-radius:4px;color:#ffe9a8;font-size:1.1em}
+.adv.open{background:#2a3a2a;border-color:#4a6a4a}
+.adv.now{animation:advPulse 1s ease-in-out infinite alternate;background:#b8323a}
+@keyframes advPulse{from{box-shadow:0 0 0 #ffd84a}to{box-shadow:0 0 10px #ffd84a}}
+.rc{width:100%;box-sizing:border-box;font:inherit;font-size:.8em;background:#15121c;color:#e8e2f0;border:1px solid #4a4360;border-radius:3px;padding:.3em;word-break:break-all}
+/* điện thoại: bảng nhỏ lại, nút cảm ứng 6 cột, thông báo nằm trên các nút */
+body.touch #lcol{transform:scale(.72);transform-origin:0 0}
+body.touch #right{transform:scale(.8);transform-origin:100% 0}
+body.touch #mini{display:none}
+body.touch #tbtns{grid-template-columns:repeat(6,2.5em)}
+body.touch #toasts{bottom:6.4em}

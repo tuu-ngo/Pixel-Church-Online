@@ -59,7 +59,7 @@ function arcadeOpen(def) {
 }
 function arcadePlay(def) {
   const G = ARC_GAMES[def.id];
-  MG.open('arcade'); MG.held = {}; MG.ptr = { x: AW / 2, y: AH / 2, down: false, moved: false };
+  MG.open('arcade'); MG.gameId = def.id; MG.held = {}; MG.ptr = { x: AW / 2, y: AH / 2, down: false, moved: false };
   const oc = $('ovCv'), g = oc.getContext('2d'); oc.width = 960; oc.height = 540; g.setTransform(4, 0, 0, 4, 0, 0); g.imageSmoothingEnabled = false;
   $('ovTitle').textContent = def.name; $('ovSub').textContent = def.desc;
   $('ovHint').innerHTML = def.hint + ' · <span class="key">Esc</span> dừng'; $('ovText').textContent = '';
@@ -107,6 +107,7 @@ function arcadeResult(def, st, coins) {
   E.P.arcade = E.P.arcade || {};
   const prev = E.P.arcade[def.id] || 0, rec = st.score > prev && st.score > 0;
   if (rec) E.P.arcade[def.id] = st.score;
+  if (st.score > 0) Net.score(def.id, st.score);
   coins = aclamp(Math.floor(coins), 0, def.max);
   const got = E.P.daily.arcade || 0;
   const full = Math.max(0, Math.min(coins, ARCADE_CAP - got)), pay = full + Math.ceil((coins - full) / 3);
@@ -119,10 +120,18 @@ function arcadeResult(def, st, coins) {
     [{ label: '↻ Chơi lại', fn: () => arcadePlay(def) }, { label: 'Thôi, đi chơi chợ' }]);
 }
 function arcadeBoardDialog() {
-  const A = E.P.arcade || {}, got = (E.P.daily && E.P.daily.arcade) || 0;
-  const rows = ARCADE.map(d => '<tr><td>' + esc(d.name) + '</td><td style="text-align:right"><b>' + (A[d.id] || 0) + '</b></td></tr>').join('');
-  modal.show('🏆 Bảng kỷ lục khu trò chơi', '<p>Kỷ lục của bạn ở từng trò (điểm cao nhất):</p><table style="width:100%">' + rows + '</table>' +
+  const A = E.P.arcade || {}, got = (E.P.daily && E.P.daily.arcade) || 0, B = Net.boards || {}, online = Net.mode === 'online' && Net.status === 'online';
+  const me = (Net.me && Net.me.serverName) || E.P.name;
+  const top = d => { const L = B[d.id] || []; if (!L.length) return '<span class="dim">chưa có ai</span>'; const i = L.findIndex(e => e.n === me); return esc(L[0].n) + ' <b>' + L[0].s + '</b>' + (i > 0 ? ' <span class="dim">· bạn hạng ' + (i + 1) + '</span>' : i === 0 ? ' 👑' : ''); };
+  const rows = ARCADE.map(d => '<tr data-g="' + d.id + '" style="cursor:pointer"><td>' + esc(d.name) + '</td><td style="text-align:right"><b>' + (A[d.id] || 0) + '</b></td>' + (online ? '<td style="text-align:right">' + top(d) + '</td>' : '') + '</tr>').join('');
+  modal.show('🏆 Bảng kỷ lục khu trò chơi', (online ? '<p>Kỷ lục của bạn và người đứng đầu cả giáo xứ. Bấm vào một trò để xem top 10.</p>' : '<p>Kỷ lục của bạn ở từng trò (chơi online để thi với cả giáo xứ):</p>') +
+    '<table style="width:100%"><tr class="dim"><td>Trò</td><td style="text-align:right">Bạn</td>' + (online ? '<td style="text-align:right">Giáo xứ</td>' : '') + '</tr>' + rows + '</table>' +
     '<p class="dim">Hôm nay đã nhận ' + got + ' đồng vàng từ khu trò chơi (thưởng đủ tới ' + ARCADE_CAP + ', sau đó còn 1/3).</p>', [{ label: 'Đóng' }]);
+  if (online) document.querySelectorAll('#mBody tr[data-g]').forEach(tr => tr.onclick = () => topDialog(ARCADE.find(d => d.id === tr.dataset.g)));
+}
+function topDialog(d) {
+  const L = (Net.boards || {})[d.id] || [], me = (Net.me && Net.me.serverName) || E.P.name;
+  modal.show('🏆 ' + d.name + ' — top 10 giáo xứ', L.length ? '<table style="width:100%">' + L.map((e, i) => '<tr' + (e.n === me ? ' style="color:var(--accent)"' : '') + '><td>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.') + ' ' + esc(e.n) + '</td><td style="text-align:right"><b>' + e.s + '</b></td></tr>').join('') + '</table>' : '<p>Chưa có ai ghi điểm. Hãy là người đầu tiên!</p>', [{ label: '← Bảng kỷ lục', fn: () => arcadeBoardDialog() }, { label: 'Đóng' }]);
 }
 /* chuột / chạm trên khung trò chơi */
 (function () {
@@ -132,7 +141,7 @@ function arcadeBoardDialog() {
   cv.addEventListener('pointermove', e => { if (!MG.ptr) return; const [x, y] = pos(e); MG.ptr.x = x; MG.ptr.y = y; MG.ptr.moved = true; });
   addEventListener('pointerup', () => { if (MG.ptr) MG.ptr.down = false; });
   const close0 = MG.close;
-  MG.close = function () { this.held = null; this.ptr = null; this.onTap = null; close0.call(this); };
+  MG.close = function () { this.gameId = null; this.held = null; this.ptr = null; this.onTap = null; close0.call(this); };
 })();
 return { open: arcadeOpen, board: arcadeBoardDialog, play: arcadePlay };
 }

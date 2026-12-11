@@ -208,6 +208,7 @@ function buildMarket() {
   addProp({ k: 'tent', x: T16(73), y: T16(37), w: 80, h: 46, sy: T16(38) + 2, noSolid: true });
   MKT.craft = addProp({ k: 'table', id: 'craft', x: T16(74), y: T16(39) + 8, w: 48, h: 12, act: 'craft', label: 'Lớp làm đèn ngôi sao', ix: T16(75) + 8, iy: T16(41), ir: 22 });
   addProp({ k: 'straw', x: T16(73), y: T16(44), w: 32, h: 22 });
+  MKT.advent = addProp({ k: 'adventCal', id: 'advent', x: 1300, y: 696, w: 30, h: 36, sy: 732, solidBox: [1302, 724, 26, 8], act: 'advent', label: 'Lịch Mùa Vọng — mở ô hôm nay', ix: 1315, iy: 744, ir: 20 });
   addProp({ k: 'snowman', x: T16(84) + 4, y: T16(45) + 4, w: 20, h: 26, act: 'snowman', label: 'Người tuyết bông', ir: 20 });
   MKT.chair = addProp({ k: 'santaChair', id: 'santaChair', x: T16(91), y: T16(41) + 6, w: 30, h: 28, sy: T16(43) + 2, solidBox: [T16(91) + 2, T16(42) + 8, 26, 8], act: 'santa', label: 'Ông già Noel', ix: T16(91) + 12, iy: T16(44), ir: 20 });
   addProp({ k: 'stage', x: T16(91), y: T16(49), w: 160, h: 80, flat: true, noSolid: true });

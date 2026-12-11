@@ -629,6 +629,19 @@ function outlineCanvas(c, keep = .3) {
 }
 /* Hình tĩnh vẽ sẵn có viền, lưu cache */
 const _sprC = new Map();
+/* lịch Mùa Vọng: bảng gỗ 6×4 ô cửa trên hai chân; S.adventN = số ô người chơi đã mở */
+DRAW.adventCal = (g, p, t, S) => {
+  const x = p.x, y = p.y;
+  g.drawImage(cachedSprite('advent', 30, 36, c => {
+    rect(c, '#4a2c18', 4, 26, 3, 10); rect(c, '#4a2c18', 23, 26, 3, 10);
+    rect(c, '#3a1e12', 0, 2, 30, 26); rect(c, '#8e1e26', 1, 3, 28, 24); rect(c, '#b8323a', 1, 3, 28, 1);
+    rect(c, '#2e6a3a', 0, 0, 30, 3); rect(c, '#4a9a52', 1, 0, 28, 1); for (let i = 2; i < 30; i += 5) rect(c, '#e8c24a', i, 1, 1, 1);
+    for (let r = 0; r < 4; r++) for (let q = 0; q < 6; q++) { rect(c, '#e8c24a', 2 + q * 4.5, 5 + r * 5.4, 4, 4); rect(c, '#f6e2a0', 2 + q * 4.5, 5 + r * 5.4, 4, 1); }
+  }), x, y);
+  const n = S.adventN || 0;
+  for (let i = 0; i < n && i < 24; i++) { const q = i % 6, r = (i / 6) | 0; rect(g, '#1a0e0c', x + 2 + q * 4.5, y + 5 + r * 5.4, 4, 4); rect(g, i % 3 ? '#ff5a5a' : '#ffd84a', x + 3 + q * 4.5, y + 6 + r * 5.4, 2, 2); }
+  if (n < 24 && Math.sin(t * 5) > 0) { const q = n % 6, r = (n / 6) | 0; rect(g, '#ffffff', x + 2 + q * 4.5, y + 5 + r * 5.4, 4, 1); }
+};
 function cachedSprite(key, w, h, paint) {
   let c = _sprC.get(key); if (c) return c;
   c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2;
