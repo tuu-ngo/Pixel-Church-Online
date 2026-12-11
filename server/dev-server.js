@@ -63,4 +63,4 @@ function attach(ws, r) {
   });
   ws.on('close', () => { r.clients.delete(ws); if (ws.meta.id) broadcast({ t: 'leave', id: ws.meta.id }); });
 }
-server.listen(PORT, () => console.log('Đi Lễ đang chạy: http://localhost:' + PORT));
+server.listen(PORT, () => console.log('Christmas Day đang chạy: http://localhost:' + PORT));

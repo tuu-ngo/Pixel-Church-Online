@@ -5,7 +5,7 @@
    (sáng / gốc / bóng / tối), bóng ngả tím, viền tô bằng màu tối của vật.
    ===================================================================== */
 const TILE = 16;
-const T = { GRASS: 0, PATH: 1, WALL: 2, FLOOR: 3, CARPET: 4, MARBLE: 5, STEP: 6, ASPHALT: 7, WOOD: 8, FENCE: 9, DOOR: 10, ROCK: 11, FLOWER: 12, DIRT: 13, TWALL: 14, BRICK: 15 };
+const T = { GRASS: 0, PATH: 1, WALL: 2, FLOOR: 3, CARPET: 4, MARBLE: 5, STEP: 6, ASPHALT: 7, WOOD: 8, FENCE: 9, DOOR: 10, ROCK: 11, FLOWER: 12, DIRT: 13, TWALL: 14, BRICK: 15, DECK: 16 };
 const SOLID = new Set([T.WALL, T.FENCE, T.ROCK, T.TWALL]);
 const OUTLINE = '#1a1420';
 
@@ -118,6 +118,16 @@ function drawTile(g, map, tx, ty) {
         const sx = (hash(tx, ty * 4 + k, 4) * 16) | 0; if ((tx + k) % 2) P(shade(c, -.4), sx, k * 4, 1, 3);
         P(shade(c, -.12), (hash(tx, k, ty) * 12 | 0) + 1, k * 4 + 1, 3, 1); P(shade(c, -.12), (hash(k, tx, ty) * 10 | 0) + 4, k * 4 + 2, 4, 1);
       }
+      break;
+    }
+    case T.DECK: {   // sàn gỗ khu trò chơi: ván ngang ấm, đinh, viền tuyết lấm tấm
+      for (let k = 0; k < 4; k++) {
+        const pid = hash(tx >> 1, ty * 4 + k, 31), c = pid < .3 ? '#9a6a44' : pid < .6 ? '#8e6040' : pid < .85 ? '#a4744a' : '#86583a';
+        P(c, 0, k * 4, 16, 4); P(shade(c, .2), 0, k * 4, 16, 1); P(shade(c, -.35), 0, k * 4 + 3, 16, 1);
+        const sx = ((tx + k * 3) % 4) * 4; P(shade(c, -.42), sx, k * 4, 1, 3); P('#5a3a28', sx + 2, k * 4 + 1, 1, 1);
+      }
+      if (r > .72) { P('#eef3f8', 2 + (r * 9 | 0), 3, 3, 1); P('#dfe8f0', 9 - (r * 5 | 0), 11, 2, 1); }
+      if (r > .95) { P('#f4f8fc', 5, 7, 4, 2); P('#ffffff', 6, 7, 2, 1); }
       break;
     }
     case T.DOOR: {
@@ -1381,6 +1391,7 @@ const ICON_PAL = { k: '#1a1420', w: '#f7f3ea', W: '#ffffff', g: '#c8c0b4', r: '#
   y: '#ffd84a', Y: '#c8a020', b: '#58a6ff', B: '#2f5aa8', c: '#9fd2ee', G: '#3f9a4a', l: '#7be08a', n: '#8a5a32', N: '#5a3020',
   t: '#c08a58', T: '#e8b878', v: '#b06ad8', V: '#6e3a98', s: '#8a8e98', S: '#4a4e58', e: '#e8d8b0', f: '#f0d6b4', d: '#3a2418', h: '#fff2b0' };
 const ITEM_ICONS = {
+  fishgame: ['............', '............', '.......kk...', '.kk...kbbk..', '.kbk.kbbbbk.', '.kbbkbbcbWbk', '..kbbbbbbbbk', '.kbbkbbbbbk.', '.kbk.kBBBk..', '.kk...kkk...', '............', '............'],
   chestnut: ['...kkk.kkk..', '..kNnNkNnNk.', '..kNNNkNNNk.', '.kkkkkkkkkkk', '.kwwwwwwwwk.', '.kwrwwrwwrk.', '..kwwwwwwk..', '..kwrwwrwk..', '...kwwwwk...', '...kwwwwk...', '....kwwk....', '.....kk.....'],
   potato: ['............', '............', '....kkkk....', '..kkVvvVkk..', '.kVvvVvvvVk.', 'kVvoovvVvvVk', 'kVvvoovvvvVk', 'kVvvvVvvvVVk', '.kVvvvvvVVk.', '..kkVVVVkk..', '....kkkk....', '............'],
   corn: ['.......kk...', '......kGlk..', '.....kyykGk.', '....kyYyyk..', '...kyyYyyk..', '...kyYyyyk..', '..kyyyYyk...', '..kyYyyyk...', '.kyyyYyk....', '.kkyyyk.....', '.knkkk......', 'knk.........'],
@@ -1625,7 +1636,7 @@ function paintHutFront(g2, kind, st) {
   }
   // bảng giá viết phấn
   P('#5a3a20', 15, 7, 18, 9);
-  if (sh.price !== undefined) { P('#2f3a34', 16, 8, 16, 7); const s = Math.round(sh.price / 1000) + 'K'; pixText(g2, s, 24 - Math.floor((s.length * 4 - 1) / 2), 9, '#f7f3ea'); }
+  if (sh.price !== undefined) { P('#2f3a34', 16, 8, 16, 7); const s = String(sh.price), x0 = 24 - Math.floor((s.length * 4 + 3) / 2); pixText(g2, s, x0, 9, '#f7f3ea'); const cx = x0 + s.length * 4; P('#ffd84a', cx, 10, 3, 3); P('#fff3b0', cx, 10, 1, 1); P('#b8862a', cx + 2, 12, 1, 1); }
   else { P('#2f5aa8', 16, 8, 16, 7); P('#ffffff', 23, 9, 2, 1); P('#ffffff', 23, 11, 2, 3); }
   P('#d8c8a8', 17, 15, 3, 1);
 }
@@ -1855,6 +1866,63 @@ Object.assign(DRAW, {
     const { x, y } = p, on = S.xm && S.xm.on;
     blit(g, cachedSprite('pillar', 10, 36, g2 => { const P = pp(g2), St = R('#e8dcc2'); P(St.b, 1, 6, 8, 30); P(St.h, 1, 6, 1, 30); P(St.s, 8, 6, 1, 30); P(St.h, 0, 4, 10, 3); P('#c8b890', 0, 32, 10, 4); for (let yy = 12; yy < 32; yy += 6) P(St.s, 1, yy, 8, 1); }), x, y);
     if (on) { starPx(g, x + 5, y - 3, 4, OUTLINE); starPx(g, x + 5, y - 3, 3, '#e83a3a', '#ff8a7a'); if (S.xm.lightsOn) { g.fillStyle = 'rgba(255,120,90,.25)'; g.fillRect(x - 2, y - 10, 14, 14); } rect(g, '#3f7a3a', x, y + 6, 10, 2); rect(g, '#c8352e', x + 4, y + 6, 2, 3); }
+  },
+});
+/* ---- KHU TRÒ CHƠI: gian trò chơi (mái sọc, bảng tên, tranh trò chơi, quầy), bảng kỷ lục, biển hiệu ---- */
+function paintArcadeBooth(g2, c, icon) {
+  const P = pp(g2), C = R(c), W = 80;
+  // cột và vách sau
+  P('#5e3b1f', 2, 14, 4, 46); P('#7a5030', 2, 14, 1, 46); P('#5e3b1f', W - 6, 14, 4, 46); P('#7a5030', W - 6, 14, 1, 46);
+  P('#2a2238', 6, 18, W - 12, 26); P('#3a3050', 6, 18, W - 12, 2);
+  for (let i = 8; i < W - 8; i += 6) P('#322a46', i, 21, 1, 22);
+  // khung tranh trò chơi ở giữa vách
+  P(C.d, 24, 20, 32, 22); P(C.s, 25, 21, 30, 20); P('#1a1628', 26, 22, 28, 18);
+  const ic = itemIcon(icon); g2.drawImage(ic, 28, 25, 24, 24);
+  // mái sọc cong
+  for (let i = 0; i < 14; i++) { const ins = Math.max(0, 6 - i) ; P(i < 2 ? C.h : C.b, ins, i, W - ins * 2, 1); }
+  for (let i = 0; i < W; i += 10) { P('#f7f3ea', i + 5, 2, 5, 12); P('#ffffff', i + 5, 2, 1, 12); }
+  for (let i = 0; i < W; i += 10) { P(C.b, i, 14, 5, 3); P(C.s, i + 1, 17, 3, 1); P('#f7f3ea', i + 5, 14, 5, 3); P('#d8d0c0', i + 6, 17, 3, 1); }
+  // bảng tên trên nóc
+  P('#3a2418', 14, -8, 52, 11); P('#e8c45a', 15, -7, 50, 9); P('#5e3b1f', 16, -6, 48, 7);
+  // quầy trước
+  P('#6e4426', 4, 44, W - 8, 14); P('#8a5a32', 4, 44, W - 8, 2); P('#4e301a', 4, 56, W - 8, 2);
+  for (let i = 8; i < W - 8; i += 8) P('#5e3a20', i, 47, 1, 9);
+  P(C.b, 4, 47, W - 8, 3); P(C.h, 4, 47, W - 8, 1);
+  for (let i = 6; i < W - 6; i += 6) { P(i % 12 ? '#f7f3ea' : C.b, i, 50, 3, 2); }
+  // phần thưởng bày hai đầu quầy: đồng vàng xếp chồng
+  for (const ox of [10, W - 18]) for (let k = 0; k < 3; k++) { P('#b8862a', ox, 41 - k * 2, 8, 2); P('#ffd84a', ox, 41 - k * 2, 8, 1); }
+}
+Object.assign(DRAW, {
+  arcadeBooth(g, p, t, S) {
+    const { x, y } = p, def = p.game;
+    g.fillStyle = 'rgba(20,14,30,.28)'; g.fillRect(x + 4, y + 58, 72, 5);
+    blit(g, cachedSprite('arcB' + def.id, 80, 68, g2 => { g2.translate(0, 10); paintArcadeBooth(g2, def.c, def.icon); }), x, y - 10);
+    // tên trò chơi vẽ ở canvas chữ (main.js drawText) cho sắc nét
+    // tranh trò chơi nhấp nháy nhẹ, đèn dây chạy quanh mái
+    const glow = (Math.sin(t * 3 + p.seed) + 1) / 2;
+    g.fillStyle = 'rgba(255,240,180,' + (.05 + glow * .1) + ')'; g.fillRect(x + 26, y + 22, 28, 18);
+    for (let i = 0; i < 13; i++) bulb(g, x + 3 + i * 6, y + 17, i + Math.floor(p.seed * 3), t, true);
+    // đồng vàng nảy trên quầy
+    const by = Math.abs(Math.sin(t * 4 + p.seed)) * 4;
+    rect(g, '#b8862a', x + 38, y + 40 - by, 4, 4); rect(g, '#ffd84a', x + 38, y + 40 - by, 3, 3); rect(g, '#fff3b0', x + 38, y + 40 - by, 1, 1);
+  },
+  arcadeBoard(g, p, t, S) {
+    const { x, y, w } = p;
+    g.fillStyle = 'rgba(20,14,30,.25)'; g.fillRect(x + 4, y + 44, w - 8, 4);
+    blit(g, cachedSprite('arcBoard' + w, w, 46, g2 => {
+      const P = pp(g2); P('#5e3b1f', 6, 30, 4, 16); P('#5e3b1f', w - 10, 30, 4, 16);
+      sbox(g2, '#3a2a5a', 0, 0, w, 32); P('#2a1e44', 3, 9, w - 6, 20); P('#e8c45a', 0, 0, w, 1); P('#e8c45a', 0, 31, w, 1);
+      for (let i = 0; i < 5; i++) { P('#ffd84a', 6, 12 + i * 3, 3, 2); P('#6a5a8a', 12, 12 + i * 3, w - 34, 1); P('#cfc6e0', w - 18, 12 + i * 3, 10, 1); }
+    }), x, y);
+    for (let i = 0; i < 10; i++) bulb(g, x + 2 + i * ((w - 4) / 9), y - 1, i, t, true);
+  },
+  arcadeSign(g, p, t, S) {
+    const { x, y, w } = p;
+    blit(g, cachedSprite('arcSign' + w, w, 28, g2 => {
+      const P = pp(g2); P('#5e3b1f', 5, 14, 3, 14); P('#5e3b1f', w - 8, 14, 3, 14);
+      sbox(g2, '#8a2a2a', 0, 0, w, 16); P('#6e1e22', 2, 2, w - 4, 12); P('#e8c45a', 0, 0, w, 1); P('#e8c45a', 0, 15, w, 1);
+    }), x, y);
+    for (let i = 0; i < 9; i++) bulb(g, x + 2 + i * ((w - 4) / 8), y - 1, i, t, true);
   },
 });
 /* Trang trí thêm cho đồ vật cũ khi đang mùa */

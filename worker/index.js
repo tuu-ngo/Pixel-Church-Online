@@ -1,5 +1,5 @@
 /* =====================================================================
-   Máy chủ multiplayer "Đi Lễ" — Cloudflare Worker + Durable Object
+   Máy chủ multiplayer "Christmas Day" — Cloudflare Worker + Durable Object
    Mọi người chơi chung một Durable Object duy nhất (phòng "GIAOXU"). Phòng chỉ chuyển tiếp vị trí,
    biểu cảm, tin nhắn, nến và chuông; giữ đồng hồ chung t0 để mọi người dự cùng một Thánh Lễ.
    ===================================================================== */

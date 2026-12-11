@@ -66,6 +66,7 @@ button{font:inherit;cursor:pointer;color:var(--ink)}
 /* ---- modal ---- */
 #modal,#ov,#start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d0b1288;pointer-events:auto}
 #modal{z-index:10}   /* hộp thoại luôn nằm trên màn tạo nhân vật và mini-game */
+#credit{position:absolute;right:.5em;bottom:.2em;z-index:6;font-size:.8em;color:#cfc6e0aa;text-shadow:0 1px 0 #000;pointer-events:none;letter-spacing:.5px}   /* dòng tác giả ở góc */
 #modal .box{position:relative;width:min(64%,640px);max-height:86%;overflow:auto;padding:.7em 1em;animation:pop .18s}
 #mTitle,#ovTitle{color:var(--accent);font-size:1.3em;margin-bottom:.2em;padding-right:1.5em}
 #mBody p{margin:.25em 0;line-height:1.2} #mBody ul{margin:.2em 0;padding-left:1.2em;line-height:1.15}

@@ -2,7 +2,7 @@
 /* =====================================================================
    BẢN ĐỒ KHUÔN VIÊN GIÁO XỨ
    ===================================================================== */
-const MAP_W = 152, MAP_H = 64;   // cột 72–150: khu chợ Giáng Sinh
+const MAP_W = 186, MAP_H = 64;   // cột 72–150: khu chợ Giáng Sinh, cột 152–184: khu trò chơi
 const WORLD_W = MAP_W * TILE, WORLD_H = MAP_H * TILE;
 
 const map = {
@@ -22,6 +22,7 @@ const AREAS = [
   { id: 'grotto', name: 'Hang Đá Đức Mẹ', x0: 3, y0: 5, x1: 15, y1: 19 },
   { id: 'parking', name: 'Bãi Giữ Xe', x0: 2, y0: 46, x1: 18, y1: 61 },
   { id: 'market', name: 'Chợ Giáng Sinh', x0: 72, y0: 1, x1: 150, y1: 63 },
+  { id: 'arcade', name: 'Khu Trò Chơi', x0: 151, y0: 1, x1: 184, y1: 62 },
   { id: 'yard', name: 'Sân Nhà Thờ', x0: 0, y0: 0, x1: MAP_W, y1: MAP_H },
 ];
 function areaAt(px, py) { const tx = px / TILE | 0, ty = py / TILE | 0; for (const a of AREAS) if (tx >= a.x0 && tx <= a.x1 && ty >= a.y0 && ty <= a.y1) return a; return AREAS[AREAS.length - 1]; }
@@ -65,6 +66,10 @@ function buildWorld() {
   map.fill(85, MAP_H - 1, 90, MAP_H - 1, T.BRICK);   // cổng phía nam của chợ
   map.fill(51, 33, 72, 34, T.PATH);                 // lối bắc: từ lối phòng thánh sang chợ
   map.fill(61, 54, 72, 55, T.PATH);                 // lối nam: nối đường ngang phía nam
+  // ---- khu trò chơi (phía đông chợ): sàn gỗ, hàng rào cột 151 có hai lối vào
+  map.fill(151, 0, 151, MAP_H - 1, T.FENCE);
+  map.fill(152, 1, MAP_W - 2, MAP_H - 2, T.DECK);
+  for (const [y0, y1] of ARC_GATES) map.fill(151, y0, 151, y1, T.DECK);
 
   // ---- nhà thờ
   building(CH.x0, CH.y0, CH.x1, CH.y1, T.FLOOR);
@@ -170,6 +175,7 @@ function buildWorld() {
   addProp({ k: 'wreath', id: 'wreath', x: T16(31) + 2, y: T16(11) + 2, w: 22, h: 18, noSolid: true, act: 'wreath', label: 'Vòng Hoa Mùa Vọng', ir: 22, when: 'xm' });
   for (const x of [32, 39]) addProp({ k: 'poinsettia', x: T16(x) + 1, y: T16(15) + 2, w: 14, h: 14, noSolid: true });
   buildMarket();
+  buildArcade();
 }
 
 /* ------------------------------------------------ CHỢ GIÁNG SINH
@@ -244,6 +250,35 @@ function buildMarket() {
   MKT.kiosks = KIOSKS;
 }
 
+
+/* ------------------------------------------------ KHU TRÒ CHƠI
+   10 gian trò chơi xếp 3 cột × 4 hàng (gian rộng 5 ô), ô thứ 11 là bảng kỷ lục, ô 12 là góc nghỉ có người tuyết.
+   Lối đi dọc ở giữa các cột (x tâm 2456 / 2608 / 2784 / 2944), lối ngang ở y 160 / 384 / 608 / 832. */
+const ARC_GATES = [[9, 11], [37, 39]];
+const ARC_COLS = [155, 166, 177], ARC_ROWS = [3, 17, 31, 45];
+const ARC = { booths: [] };
+function buildArcade() {
+  const slot = i => [T16(ARC_COLS[i % 3]), T16(ARC_ROWS[i / 3 | 0])];
+  ARCADE.forEach((def, i) => {
+    const [x, y] = slot(i);
+    const b = addProp({ k: 'arcadeBooth', id: 'arc_' + def.id, x, y, w: 80, h: 60, sy: y + 58, solidBox: [x + 2, y + 30, 76, 28], game: def, seed: i * 1.7,
+      act: 'arcade', label: def.name + ' (chơi miễn phí)', ix: x + 40, iy: y + 72, ir: 26 });
+    ARC.booths.push(b);
+  });
+  { const [x, y] = slot(10); ARC.board = addProp({ k: 'arcadeBoard', id: 'arcBoard', x: x + 8, y: y + 14, w: 64, h: 46, sy: y + 60, solidBox: [x + 12, y + 50, 56, 10], act: 'arcadeBoard', label: 'Bảng kỷ lục khu trò chơi', ix: x + 40, iy: y + 72, ir: 26 }); }
+  { const [x, y] = slot(11);
+    addProp({ k: 'snowman', x: x + 30, y: y + 20, w: 20, h: 26, act: 'snowman', label: 'Người tuyết bông', ir: 20 });
+    for (const bx of [x - 4, x + 52]) addProp({ k: 'bench', x: bx, y: y + 52, w: 32, h: 12, act: 'restbench', label: 'Ngồi nghỉ', ir: 18 }); }
+  ARC.sign = addProp({ k: 'arcadeSign', x: T16(152) + 2, y: T16(5), w: 44, h: 28, sy: T16(7) + 12, solidBox: [T16(152) + 6, T16(7) + 6, 4, 6] });
+  for (const [y0, y1] of ARC_GATES) for (const ty of [y0, y1 + 2]) addProp({ k: 'pillar', x: T16(151) + 3, y: T16(ty) - 36, w: 10, h: 36, noSolid: true });
+  // đèn đường hai bên hai lối dọc giữa, dây đèn giăng ngang lối
+  const lamp = (x, y) => addProp({ k: 'lamppost', x: T16(x), y: T16(y), w: 16, h: 14, solidBox: [T16(x) + 5, T16(y) + 8, 6, 6], light: true });
+  const top = l => [l.x + 8, l.y - 26];
+  for (const ly of [8, 22, 36, 50, 60]) {
+    const L = [160, 165, 171, 176].map(x => top(lamp(x, ly)));
+    GARLANDS.push([L[0], L[1]], [L[2], L[3]]);
+  }
+}
 
 /* ------------------------------------------------ va chạm */
 function solidAt(px, py) {

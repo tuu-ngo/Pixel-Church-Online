@@ -1,4 +1,4 @@
-# ✝ Đi Lễ — game nhà thờ online đồ họa pixel
+# ✝ Christmas Day — game nhà thờ online đồ họa pixel
 
 **Lễ hội Giáng Sinh ở Giáo Xứ Bình An**: dạo chợ Giáng Sinh với hơn 40 quầy ăn uống và quà tặng, xem văn nghệ trên sân khấu, cưỡi ngựa gỗ, gặp ông già Noel, treo đồ lên cây thông, và dự Thánh Lễ Giáng Sinh trong nhà thờ theo đúng nghi thức (đứng, ngồi, quỳ, thưa lời đáp). Lễ hội lúc nào cũng diễn ra, không phải chờ đến mùa. Có thể chơi một mình hoặc online: mọi người vào game đều ở chung một giáo xứ và thấy nhau.
 
@@ -79,12 +79,18 @@ Trên điện thoại có cần điều khiển ảo và nút bấm.
   - Món châu Âu: pretzel, raclette, Flammkuchen, bánh khoai chiên sốt táo, Lángos, nấm xào bơ tỏi, Spätzle, hạnh nhân rang đường, Trdelník, bánh tim gừng Lebkuchen, Stollen, Marzipan, dâu nhúng sô-cô-la, Poffertjes, churros, macaron, Berliner, Strudel, bánh quy bơ; punch trái cây nóng, nước táo quế, sô-cô-la trắng, cà phê sữa, trà thảo mộc; lính kẹp hạt dẻ, tượng ông khói, tháp quay mini, đèn vòm nến, đồng hồ cúc cu, ngôi sao rơm, chim thủy tinh, vòng hoa Mùa Vọng, lịch Mùa Vọng, thiên thần gỗ, búp bê vải, con rối, ngựa bập bênh, con quay, bít tất đựng quà, mật ong, mứt, nến sáp ong, xà phòng, cốc gốm, khuôn bánh quy…
   - Vẫn giữ các món quen thuộc: hạt dẻ, bắp nướng, bánh tráng nướng, bánh bao, xôi gà, bánh canh, ca cao, trà sữa, nước mía, quả châu, lồng đèn, mũ Noel, quả cầu tuyết, hộp nhạc, gấu bông, tượng chiên, tràng hạt, túi quà bác ái, ảnh kỷ niệm…
 - Sân trượt băng ở góc đông nam, có người trượt vòng quanh. Bước lên băng là trượt theo quán tính: buông phím vẫn trôi.
-- Công trình điểm nhấn: đài phun nước đóng băng giữa quảng trường, vòng đu quay (20.000₫ một vòng, ngồi cabin ngắm toàn chợ), nhà bánh gừng khổng lồ, hai tượng lính kẹp hạt dẻ gác cổng nam, đường hầm cổng vòm đèn trên hai lối đi dọc.
+- Công trình điểm nhấn: đài phun nước đóng băng giữa quảng trường, vòng đu quay (20 đồng vàng một vòng, ngồi cabin ngắm toàn chợ), nhà bánh gừng khổng lồ, hai tượng lính kẹp hạt dẻ gác cổng nam, đường hầm cổng vòm đèn trên hai lối đi dọc.
 - Tháp quay Giáng Sinh kiểu vùng Erzgebirge: cánh quạt trên đỉnh quay, các tầng tượng mục đồng, ba vua, thiên thần, Thánh Gia chạy vòng; quanh tháp có bàn đứng uống ca cao.
 - Đồ mua về dùng trong túi đồ (I): ăn uống hồi năng lượng; cầm bóng bay, đèn ngôi sao hoặc lồng đèn (sáng khi trời tối); đội mũ Noel; lắc chuông; mở hộp nhạc; viết thiệp. Quả châu và đèn ngôi sao treo được lên cây thông; tượng chiên đặt được vào hang đá trước nhà thờ; quà, bóng bay, gấu bông… tặng được cho các em Mái ấm Hoa Hồng hoặc ông lão ở cổng.
 - **Sân khấu** chạy chương trình nối tiếp nhau (mỗi vòng 9 phút thật): dẫn chương trình chào khán giả → diễn nguyện Giáng Sinh của thiếu nhi (Truyền Tin, tìm chỗ trọ, máng cỏ, thiên thần, mục đồng, Ba Vua) → ca đoàn hát thánh ca (lên hát cùng được, mini-game nhịp "Joy to the World") → bốc thăm may mắn (đứng gần sân khấu có cơ hội trúng quà) → thiếu nhi múa "Jingle Bells". Bảng bên trái màn hình (Q) cho biết tiết mục đang diễn và còn bao lâu. Camera tự hướng về sân khấu khi đứng xem. Chơi online thì cả phòng cùng xem một tiết mục.
 - Vòng quay ngựa gỗ (cưỡi được), ném vòng (mini-game canh thời điểm), lều thủ công của chị Hoa (mini-game làm đèn ngôi sao), ông già Noel cạnh cây thông (xin kẹo mỗi ngày, chụp ảnh, kể về Thánh Nicôla), nhóm hát rong, chú bán bóng bay đi rong, trẻ con chạy quanh cây thông, tuyết bông rơi, dây đèn giăng khắp chợ.
 - Cây thông lớn luôn sáng đèn; đồ trang trí bạn treo được lưu lại. Vòng Hoa Mùa Vọng trong nhà thờ thắp đủ bốn nến và nến trắng Giáng Sinh.
+
+**Khu trò chơi** (phía đông chợ, đi qua hai lối có biển "Khu trò chơi →" ở mép đông chợ). Mười gian trò chơi, chơi miễn phí, được thưởng đồng vàng theo điểm (tối đa 15 đồng vàng mỗi lượt) để tiêu ở chợ:
+- Bắt quà Giáng Sinh (hứng quà, tránh than), Gõ người tuyết (đừng gõ nhầm ông già Noel), Lật thẻ trí nhớ, Ném tuyết trúng đích, Tuần lộc vượt rào, Xếp tháp hộp quà, Chuông nhớ nhạc, Câu cá trên băng, Xe trượt né cây, Thả quà ống khói.
+- Chơi bằng bàn phím, chuột hoặc chạm. Mỗi ngày nhận thưởng đủ tới 150 đồng vàng, quá mức đó thưởng còn 1/3. Bảng kỷ lục ở góc đông nam ghi điểm cao nhất của bạn ở từng trò.
+
+**Tiền trong game** là đồng vàng (không dùng tiền thật). Nhân vật mới có 100 đồng vàng, mỗi sáng được thêm 20. Save cũ tính bằng ₫ được tự đổi sang (1 đồng vàng = 1.000₫ cũ).
 
 **Online**: không cần mã phòng, ai chọn "Chơi online cùng mọi người" cũng vào chung một giáo xứ (tối đa 80 người cùng lúc). Mọi người trong phòng dùng chung đồng hồ nên cùng dự một Thánh Lễ. Thấy nhau đi lại, ngồi, quỳ, biểu cảm, trò chuyện, chúc bình an cho nhau, thắp nến và kéo chuông cho cả phòng. Nếu không kết nối được máy chủ, game tự chuyển sang chế độ nhiều tab trên cùng máy.
 
@@ -97,6 +103,7 @@ public/            trang game (HTML/CSS/JS thuần, không cần build)
   js/world.js      bản đồ giáo xứ, va chạm, ghế ngồi
   js/audio.js      chuông, organ, giai điệu (WebAudio)
   js/net.js        solo / nhiều tab / WebSocket
+  js/arcade.js     khu trò chơi: 10 mini-game kiếm đồng vàng (nạp trước main.js)
   js/main.js       vòng lặp game, Thánh Lễ, NPC, mini-game, HUD
 worker/index.js    Cloudflare Worker + Durable Object (production)
 server/dev-server.js  máy chủ Node cho máy cá nhân / LAN (cùng giao thức)
