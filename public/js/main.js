@@ -155,6 +155,10 @@ const NODES = {
 /* khu trò chơi: lưới nút a_<hàng>_<cột> trên các lối đi */
 const ARC_NX = [2456, 2608, 2784, 2944], ARC_NY = [160, 384, 608, 832];
 ARC_NY.forEach((y, r) => ARC_NX.forEach((x, c) => { NODES['a_' + r + '_' + c] = [x, y]; }));
+/* công viên: lưới k_<hàng>_<cột> trên 3 đại lộ ngang × các đường dọc, sân lâu đài, cổng nam */
+const PK_NX = [3000, 3384, 3872, 4280, 4744], PK_NY = [392, 712, 984];
+PK_NY.forEach((y, r) => PK_NX.forEach((x, c) => { NODES['k_' + r + '_' + c] = [x, y]; }));
+Object.assign(NODES, { k_gate: [2984, 392], k_cas: [3872, 300], k_v3n: [4280, 110], k_sg: [3872, 1016] });
 const EDGES = [['sacIn', 'sacDoorIn'], ['sacDoorIn', 'sacDoorOut'], ['sacDoorOut', 'chair'], ['chair', 'altarBackR'], ['altarBackR', 'altarBack'],
   ['altarBackR', 'altarSideR'], ['altarSideR', 'altarFront'], ['altarFront', 'ambo'], ['altarFront', 'communion'], ['communion', 'aisleTop'],
   ['aisleTop', 'narthex'], ['narthex', 'door'], ['door', 'plaza'], ['plaza', 'plazaE'], ['plazaE', 'sacOutDoor'], ['sacOutDoor', 'sacOutIn'], ['sacOutIn', 'sacIn'],
@@ -171,7 +175,9 @@ const EDGES = [['sacIn', 'sacDoorIn'], ['sacDoorIn', 'sacDoorOut'], ['sacDoorOut
   ['mktN', 'm_p1_c'], ['m_p1_c', 'm_p1_e'], ['m_p1_c', 'mktSE'], ['m_p1_c', 'mktE'], ['m_p1_e', 'm_mid_e'], ['m_p2_e', 'm_p3_e'], ['mktSE', 'm_p2_e'], ['mktE', 'm_mid_e'], ['mktE', 'mCar'], ['mCar', 'm_mid_e'], ['m_mid_e', 'm_se1'],
   ['m_n1_f', 'm_ent1'], ['m_ent1', 'm_n2_f'], ['m_ent1', 'a_0_0'], ['m_rinkE', 'a_2_0'],
   ...[0, 1, 2, 3].flatMap(r => [0, 1, 2].map(c => ['a_' + r + '_' + c, 'a_' + r + '_' + (c + 1)])),
-  ...[0, 1, 2, 3].flatMap(c => [0, 1, 2].map(r => ['a_' + r + '_' + c, 'a_' + (r + 1) + '_' + c]))];
+  ...[0, 1, 2, 3].flatMap(c => [0, 1, 2].map(r => ['a_' + r + '_' + c, 'a_' + (r + 1) + '_' + c])),
+  ['a_1_3', 'k_gate'], ['k_gate', 'k_0_0'], ...[0, 1, 2].flatMap(r => [0, 1, 2, 3].map(c => ['k_' + r + '_' + c, 'k_' + r + '_' + (c + 1)])),
+  ...[1, 2, 3].flatMap(c => [['k_0_' + c, 'k_1_' + c], ['k_1_' + c, 'k_2_' + c]]), ['k_cas', 'k_0_2'], ['k_v3n', 'k_0_3'], ['k_2_2', 'k_sg']];
 const ADJ = {}; for (const [a, b] of EDGES) { (ADJ[a] = ADJ[a] || []).push(b); (ADJ[b] = ADJ[b] || []).push(a); }
 function route(from, to) {
   if (from === to) return [];
@@ -332,6 +338,8 @@ function updateLife(m, dt) {
    Lễ hội luôn diễn ra: quầy mở suốt, cây thông luôn sáng, sân khấu chạy chương trình nối tiếp (SHOW)
    theo S.showSec (giây thật; chơi online thì lấy theo đồng hồ chung của phòng).
    ================================================================== */
+S.park = { r: Object.fromEntries(RIDES.map(r => [r.id, Array(r.slots).fill(null)])), loaded: {}, fw: [], bump: null };
+S.parkT = 0;
 S.xm = { on: true, open: true, lightsOn: true, treeLit: true, crecheLights: true, lambs: 0, orn: 0, strawN: 3, wreath: 4, christ: true,
   playOn: false, playBaby: false, playK: 0, carolOn: false, danceOn: false, drawOn: false, show: null, showCycle: -1, showSeg: '', riders: [], wheel: [], snow: [] };
 S.showSec = 0;
@@ -546,7 +554,7 @@ function carouselTick(dt) {
     player.x = F.x + 52 + Math.cos(a) * 46; player.y = F.y + F.h - 62 + Math.sin(a) * 46 + 14;
     rd.t -= dt;
     if (rd.t <= 0) { xm.wheel[rd.slot] = null; player.ride = null; player.x = F.ix; player.y = F.iy; player.dir = 'down'; player.pose = 'stand'; P.peace = Math.min(100, P.peace + 5); toast('🎡 Từ trên cao nhìn xuống cả phiên chợ lung linh! Bình an +5'); }
-  } else if (player.ride) {
+  } else if (player.ride && !player.ride.park) {
     const rd = player.ride, a = S.t * .9 + rd.slot / 6 * Math.PI * 2;
     player.x = CAR_C[0] + Math.cos(a) * 38; player.y = CAR_C[1] + Math.sin(a) * 16;
     rd.t -= dt;
@@ -712,7 +720,7 @@ function leaveSeat() {
   const ly = s.y - 19; player.x = s.x; player.y = boxFree(s.x, ly) ? ly : s.y + 13;
 }
 function updatePlayer(dt) {
-  if (player.ride) { player.moving = false; player.pose = 'sit'; return; }
+  if (player.ride) { player.moving = false; player.pose = player.ride.st === 'queue' ? 'stand' : 'sit'; return; }
   let dx = 0, dy = 0;
   if (keys['arrowleft'] || keys['a'] || touch.x < -.3) dx -= 1;
   if (keys['arrowright'] || keys['d'] || touch.x > .3) dx += 1;
@@ -757,6 +765,7 @@ function updatePlayer(dt) {
 /* ------------------------------------------------------------------ tương tác */
 let target = null;
 function findTarget() {
+  if (player.ride && player.ride.park) return player.ride.st === 'run' ? null : { kind: 'pkLeave', label: player.ride.st === 'queue' ? 'Rời hàng chờ (hoàn vé)' : 'Xuống xe (hoàn vé)' };
   const px = player.x, py = player.y; let best = null, bd = 1e9;
   const consider = (o, d, r) => { if (d < r && d < bd) { bd = d; best = o; } };
   for (const p of props) if (p.act && !(p.when === 'xm' && !S.xm.on)) { const ix = p.ix !== undefined ? p.ix : p.x + p.w / 2, iy = p.iy !== undefined ? p.iy : p.y + p.h + 4; consider({ kind: 'prop', p, label: p.label }, dist(px, py, ix, iy), p.ir || 20); }
@@ -777,6 +786,7 @@ function interact() {
   if (!target) return;
   const t = target;
   if (t.kind === 'leave') return leaveSeat();
+  if (t.kind === 'pkLeave') return parkLeave(true);
   if (t.kind === 'unbench') { player.bench = null; player.pose = 'stand'; return; }
   if (t.kind === 'seat') return sitAt(t.s);
   if (t.kind === 'seathint') {
@@ -919,6 +929,10 @@ const ACTS = {
   arcade(p) { arcadeAPI().open(p.game); },
   arcadeBoard() { arcadeAPI().board(); },
   advent() { adventDialog(); },
+  ride(p) { rideDialog(p.ride); },
+  parkMap() { parkMapDialog(); },
+  castle() { castleDialog(); },
+  pkCart(p) { cartDialog(p); },
   stage() {
     const sh = S.xm.show, id = sh ? sh.cur.id : '';
     if (id === 'carol') return modal.show('Thánh ca Giáng Sinh', '<p>Ca đoàn Cêcilia đang hát mừng Chúa Giáng Sinh. Anh trưởng ca đoàn vẫy tay mời bạn lên hát cùng.</p>',
@@ -940,6 +954,7 @@ const ACTS = {
 
 /* ------------------------------------------------------------------ hội thoại */
 function talkTo(n) {
+  if (n.role === 'mascot') return mascotDialog(n);
   if (n.role === 'vendor') return shopDialog();
   if (n.role === 'xvendor') return xShop(n.kiosk, n);
   if (n.role === 'santa') return santaDialog();
@@ -1709,12 +1724,13 @@ function render() {
   for (const l of S.leaves) DRAW.leaf(ctx, l);
   const list = [];
   for (const p of props) if (!p.flat && vis(p)) list.push({ y: p.sy, f: () => DRAW[p.k](ctx, p, S.t, S) });
-  for (const n of npcs) if (!n.hidden && vis({ x: n.x - 8, y: n.y - 28, w: 16, h: 30 })) list.push({ y: n.y, f: () => drawChar(ctx, n.look, n.x, n.y, n.dir, n.pose, n.frame, n.moving, n.tool) });
+  for (const n of npcs) if (!n.hidden && vis({ x: n.x - 8, y: n.y - 28, w: 16, h: 30 })) list.push({ y: n.y, f: () => n.mascot ? drawMascot(ctx, n, S.t) : drawChar(ctx, n.look, n.x, n.y, n.dir, n.pose, n.frame, n.moving, n.tool) });
+  paradeDraw(list, vis);
   for (const d of doves) if (d.st !== 'gone' && d.z <= 0 && vis({ x: d.x - 4, y: d.y - 6, w: 8, h: 8 })) list.push({ y: d.y, f: () => drawDove(ctx, d, S.t) });
   for (const [, p] of Net.peers) if (p.look && !p.rd) list.push({ y: p.y, f: () => drawChar(ctx, p.look, p.x, p.y, p.dir || 'down', p.pose || 'stand', p.frame, p.mv, (p.pose || 'stand') === 'stand' ? p.h : null) });
   for (const b of snowballs) list.push({ y: b.y + 12, f: () => drawSnowball(b) });
   const ptool = player.carry || holdTool();
-  if (S.started && !player.ride) list.push({ y: player.y + .1, f: () => drawChar(ctx, P.look, player.x, player.y, player.dir, player.pose, player.frame, player.moving ? (player.run ? 2 : 1) : 0, player.pose === 'stand' ? ptool : null) });
+  if (S.started && !player.hidden && (!player.ride || player.ride.st === 'queue')) list.push({ y: player.y + .1, f: () => drawChar(ctx, P.look, player.x, player.y, player.dir, player.pose, player.frame, player.moving ? (player.run ? 2 : 1) : 0, player.pose === 'stand' ? ptool : null) });
   list.sort((a, b) => a.y - b.y); for (const d of list) d.f();
   // tuyết bông rơi trên chợ (toạ độ màn hình)
   if (S.xm.snow.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); const sc = 1; ctx.fillStyle = 'rgba(255,255,255,.85)'; for (const f of S.xm.snow) ctx.fillRect(Math.round(f.x) * sc, Math.round(f.y) * sc, f.s * sc, f.s * sc); ctx.restore(); }
@@ -1729,6 +1745,8 @@ function render() {
   if (target && target.kind === 'prop') { const p = target.p; const ix = p.ix !== undefined ? p.ix : p.x + p.w / 2, iy = p.iy !== undefined ? p.iy : p.y + p.h + 4; ctx.fillStyle = '#ffcf5a'; const b = Math.sin(S.t * 6) > 0 ? 1 : 0; ctx.fillRect(ix - 1, iy - 3 - b, 3, 2); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   drawLight();
+  if (S.park.fw.length) { ctx.setTransform(1, 0, 0, 1, -cam.x, -cam.y); drawFireworks(ctx, S.park.fw); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+  parkOverlay();
   if (S.sleep > 0 || (S.massPhase && S.massPhase.homily && inChurch() && S.alert < 35)) {
     const a = S.sleep > 0 ? .85 : (35 - S.alert) / 35 * .6; ctx.fillStyle = 'rgba(5,3,10,' + a + ')'; ctx.fillRect(0, 0, CVW, CVH);
   }
@@ -1747,6 +1765,7 @@ function drawLight() {
   for (const p of props) if (p.light) hole(p.x + 8, p.y - 20, 60, .85);
   for (const p of props) if (p.k === 'candles') { const sl = S.candles[p.id] || []; if (sl.some(v => v > S.clock)) hole(p.x + p.w / 2, p.y, 30, .8); }
   hole(player.x, player.y - 8, 26, .35);
+  parkLights(hole);
   if (!player.carry && (player.hold === 'star' || player.hold === 'paperlantern') && P.items[player.hold] > 0) hole(player.x, player.y - 16, 46, .75);
   if (S.xm.on) {
     for (const k of KIOSKS) if (k.front && S.xm.open) { hole(k.front.x + 24, k.front.y + 26, 54, 1); hole(k.front.x + 24, k.front.y + 6, 22, .8); }
@@ -1771,7 +1790,7 @@ const PLACE_TAGS = [
   [1092, 500, 'Lối vào chợ Giáng Sinh →'], [1536, 738, 'Sân khấu lễ hội'], [1720, 562, 'Vòng quay ngựa gỗ'], [1476, 664, 'Ông già Noel'],
   [1214, 586, 'Lều làm đèn ngôi sao'], [1400, 600, 'Cây thông Giáng Sinh'],
   [2184, 488, 'Sân trượt băng'], [2184, 772, 'Tháp quay Giáng Sinh'], [1600, 580, 'Đài phun nước'], [1322, 594, 'Nhà bánh gừng khổng lồ'], [1836, 584, 'Vòng đu quay'],
-  [2392, 148, 'Khu trò chơi →', 160], [2392, 596, 'Khu trò chơi →', 160], [2700, 140, 'Khu trò chơi — chơi miễn phí, thưởng đồng vàng', 220],
+  [2392, 148, 'Khu trò chơi →', 160], [2392, 596, 'Khu trò chơi →', 160], [2700, 140, 'Khu trò chơi — chơi miễn phí, thưởng đồng vàng', 220], [2900, 360, 'Công viên Giáng Sinh →', 150],
   // tên các dãy, hiện ở hai lối đi dọc
   ...[[64, 'Dãy món nóng'], [176, 'Dãy bánh kẹo'], [288, 'Dãy đồ uống · đồ trang trí'], [400, 'Dãy quà thủ công']].flatMap(([y, t]) => [[1472, y, t, 90], [1944, y, t, 90]]),
 ];
@@ -1793,6 +1812,7 @@ function drawText() {
   const near = (x, y) => Math.abs(x - player.x) < VW * .6 && Math.abs(y - player.y) < VH * .6;
   // chữ trên bảng tên gian trò chơi, bảng kỷ lục, biển khu trò chơi (vẽ ở đây cho sắc nét)
   const signText = (x, y, text, col, size) => { tctx.save(); tctx.font = Math.round(fs * (size || 1)) + 'px VT323, monospace'; tctx.lineWidth = Math.max(2, k * .7); tctx.strokeStyle = '#2a160c'; tctx.strokeText(text, sx(x), sy(y)); tctx.fillStyle = col; tctx.fillText(text, sx(x), sy(y)); tctx.restore(); };
+  if (player.x > 2860) parkSigns(signText, near);
   if (player.x > 2300) {
     for (const b of ARC.booths) if (near(b.x + 40, b.y)) signText(b.x + 40, b.y + .5, b.game.short, '#ffe9a8');
     if (near(ARC.board.x, ARC.board.y)) signText(ARC.board.x + ARC.board.w / 2, ARC.board.y + 7.5, 'BẢNG KỶ LỤC', '#ffd84a', .9);
@@ -1826,7 +1846,7 @@ function drawText() {
       tctx.fillStyle = '#ffcf5a'; tctx.beginPath(); tctx.moveTo(X0 - s, Y0 - s); tctx.lineTo(X0 + s, Y0 - s); tctx.lineTo(X0, Y0 + s * .6); tctx.closePath(); tctx.fill();
     }
   }
-  label(player.x, player.y - 30, P.name, '#ffe6a0');
+  if (!player.hidden) label(player.x, player.y - 30, P.name, '#ffe6a0');
   if (player.bubbleT > 0) bubble(player.x, player.y - 36, player.bubble);
   else if (player.emoT > 0) { tctx.font = Math.round(fs * 1.4) + 'px sans-serif'; tctx.fillText(player.emo, sx(player.x), sy(player.y - 36)); tctx.font = fs + 'px VT323, monospace'; }
   if (S.sleep > 0) { tctx.fillStyle = '#9fd2ee'; tctx.fillText('Z z z…', sx(player.x + 10), sy(player.y - 32 - Math.sin(S.t * 3) * 3)); }
@@ -1968,6 +1988,7 @@ function step(dt) {
   if (ta.night) { if (!P.daily.summary) showSummary(); }
   const m = S.minute; S.night = m < 400 ? (400 - m) / 40 * .5 : m > 1050 ? Math.min(.72, (m - 1050) / 100 * .72) : 0;
   if (!S.paused || Net.mode !== 'solo') updateSchedule(dt);
+  parkTick(dt);
   updatePlayer(dt);
   updateNPCs(dt); updateSnow(dt); S.adventN = adventShown();
   Net.tick(dt);
@@ -1989,7 +2010,7 @@ function step(dt) {
   const music = P.music !== false;
   SFX.chip(dt, music && area === 'arcade' && !quietMG, .014);
   SFX.hymn(dt, music && area === 'church' && !S.mass && !singing && !quietMG, .018);
-  SFX.musicBox(dt, !quietMG && !singing && ((music && area === 'market' && !S.mass) || dance || S.musicT > 0), dance ? .02 + .06 * Math.max(0, 1 - dStage / 460) : S.musicT > 0 ? .05 : .022);
+  SFX.musicBox(dt, !quietMG && !singing && ((music && (area === 'market' || area === 'park') && !S.mass) || dance || S.musicT > 0), dance ? .02 + .06 * Math.max(0, 1 - dStage / 460) : S.musicT > 0 ? .05 : .022);
   // mạng
   netT -= dt; if (netT <= 0 && Net.mode !== 'solo') { netT = .1; Net.state(netState()); }
   saveT -= dt; if (saveT <= 0) { saveT = 5; save(); }
@@ -2139,6 +2160,7 @@ function showHelp() {
   modal.show('Cách chơi', '<div class="help"><p><b>Christmas Day</b> là lễ hội Giáng Sinh ở Giáo Xứ Bình An. Không có nhiệm vụ bắt buộc: cứ dạo chơi tự do, gặp gỡ mọi người, dự Thánh Lễ và vui hội.</p>' +
     '<p>🎄 <b>Chợ Giáng Sinh</b> (phía đông): 120 gian ăn uống và quà, sân khấu, ngựa gỗ, đu quay, sân băng, ông già Noel. Mua bằng <b>đồng vàng</b> 🪙.</p>' +
     '<p>🎮 <b>Khu trò chơi</b> (mép đông chợ): 10 trò chơi miễn phí, chơi càng giỏi càng được nhiều đồng vàng để tiêu ở chợ. Có bảng xếp hạng cả giáo xứ và lịch Mùa Vọng mở mỗi ngày một ô.</p>' +
+    '<p>🎢 <b>Công Viên Giáng Sinh</b> (đi tiếp qua cổng phía đông khu trò chơi): 11 trò cưỡi như tàu lượn, tháp rơi, thuyền lắc, xe điện đụng, lâu đài băng… Mua vé từng trò hoặc vé trọn ngày. Có linh vật để chụp ảnh, đoàn diễu hành và pháo hoa buổi tối.</p>' +
     '<p>⛪ <b>Thánh Lễ</b> lúc 7:00 và 17:30: làm theo khung hướng dẫn phía trên (Đứng / Ngồi / Quỳ, thưa lời đáp).</p>' +
     (document.body.classList.contains('touch') ? HELP_TOUCH :     '<p><span class="key">←↑↓→</span>/<span class="key">WASD</span> đi · <span class="key">Shift</span> chạy · <span class="key">E</span> tương tác / vào–ra ghế</p>' +
     '<p><span class="key">F</span> đứng/ngồi · <span class="key">K</span> quỳ · <span class="key">R</span> thưa lời đáp · <span class="key">B</span> chúc bình an</p>' +
@@ -2185,7 +2207,7 @@ const arcShort = g => { const d = ARCADE.find(a => a.id === g); return d ? d.nam
 function netState() {
   const st = { x: Math.round(player.x), y: Math.round(player.y), dir: player.dir, pose: player.pose, mv: player.moving ? (player.run ? 2 : 1) : 0, area: areaAt(player.x, player.y).id };
   const tool = player.carry || holdTool(); if (tool && player.pose === 'stand' && !player.ride) st.h = tool;
-  if (player.ride) st.rd = (player.ride.wheel ? 'w' : 'c') + player.ride.slot;
+  if (player.ride) { const r = player.ride; if (r.park) { if (r.st !== 'queue') st.rd = r.park + r.slot; } else st.rd = (r.wheel ? 'w' : 'c') + r.slot; }
   if (MG.active === 'arcade' && MG.gameId) st.g = MG.gameId;
   return st;
 }
@@ -2194,8 +2216,11 @@ function syncPeerRides() {
   const xm = S.xm;
   for (let i = 0; i < 6; i++) if (xm.riders[i] && xm.riders[i].peer) xm.riders[i] = null;
   for (let i = 0; i < 8; i++) if (xm.wheel[i] && xm.wheel[i].peer) xm.wheel[i] = null;
+  for (const id in S.park.r) S.park.r[id].forEach((v, i, a) => { if (v && v.peer) a[i] = null; });
   for (const [, p] of Net.peers) {
     if (!p.rd || !p.look) continue;
+    const m = /^([a-z]+)(\d+)$/.exec(p.rd);
+    if (m && RIDE[m[1]]) { const a = S.park.r[m[1]], i = +m[2]; if (i < a.length && !(a[i] && a[i].me)) a[i] = { look: p.look, peer: true }; continue; }
     const arr = p.rd[0] === 'w' ? xm.wheel : xm.riders, i = +p.rd[1];
     if (i < arr.length && !(arr[i] && arr[i].me)) arr[i] = { look: p.look, peer: true };
   }
@@ -2339,13 +2364,13 @@ function recoveryDialog() {
   $('rcLoad').onclick = () => { if (loadCode($('rcIn').value)) { toast('Khôi phục thành công, đang tải lại…', 'good'); setTimeout(() => location.reload(), 600); } else toast('Mã không hợp lệ.', 'warn'); };
 }
 /* ---- NPC đi bộ né nhau và né người chơi (lưới 32px dựng mỗi khung) ---- */
-const AVOID_ROLES = new Set(['shopper', 'visitor', 'pilgrim', 'playkid', 'kid', 'balloonman']);
+const AVOID_ROLES = new Set(['mascot', 'parkgoer', 'shopper', 'visitor', 'pilgrim', 'playkid', 'kid', 'balloonman']);
 const npcGrid = new Map();
 function buildNpcGrid() {
   npcGrid.clear();
   const put = o => { const k = (o.x >> 5) + ',' + (o.y >> 5); let L = npcGrid.get(k); if (!L) npcGrid.set(k, L = []); L.push(o); };
   for (const n of npcs) if (!n.hidden && n.state !== 'seated') put(n);
-  if (S.started && !player.ride) put(player);
+  if (S.started && (!player.ride || player.ride.st === 'queue')) put(player);
 }
 function avoidVec(n, fx, fy) {
   let ax = 0, ay = 0; const cx = n.x >> 5, cy = n.y >> 5;
@@ -2361,6 +2386,281 @@ function avoidVec(n, fx, fy) {
     }
   }
   const m = Math.hypot(ax, ay); return m > 1 ? [ax / m, ay / m] : [ax, ay];
+}
+
+/* =====================================================================
+   CÔNG VIÊN GIÁNG SINH: đi trò chơi, khách, linh vật, diễu hành, pháo hoa
+   (bố cục và hình vẽ ở park.js; đồng hồ trò chơi = S.showSec, chung cho cả phòng online)
+   ===================================================================== */
+const parkgoers = [], mascots = [];
+const PK_LINES = ['Đi tàu lượn chưa? Hú hồn luôn!', 'Tối nay có pháo hoa trên lâu đài đó.', 'Xếp hàng tháp rơi hơi lâu nhưng đáng lắm.', 'Bỏng ngô ở đây thơm ghê.', 'Con muốn đi tách trà xoay nữa!',
+  'Đoàn diễu hành sắp đi qua đây.', 'Chụp hình với tuần lộc đi!', 'Vé trọn ngày đi bao nhiêu trò cũng được.', 'Thuyền lắc làm mình hét khản cổ.', 'Lâu đài băng bên trong đẹp lắm.'];
+const pkNow = () => S.showSec;
+const pkArea = () => player.x > T16(185);
+function parkPOIs() {
+  const L = [];
+  for (const r of RIDES) { const p = PK.rides[r.id]; L.push({ p: [p.ix + rnd(-16, 16), p.iy + rnd(-2, 8)], d: 'up', k: 'ride', ride: r.id }); }
+  for (const c of PK.carts) L.push({ p: [c.ix + rnd(-6, 6), c.iy + 2], d: 'up', k: 'cart', item: c.item });
+  L.push({ p: [3872 + rnd(-60, 60), 320 + rnd(-10, 30)], d: 'up', k: 'castle' }, { p: [3872 + rnd(-40, 40), 330], d: 'up', k: 'castle' }, { p: [4080 + rnd(-30, 30), 700], d: 'up', k: 'tree' });
+  return L;
+}
+function spawnParkgoer(pre) {
+  const r = Math.random, kid = r() < .3, look = randomLook(r, kid ? 'kid' : r() < .1 ? 'old' : undefined);
+  if (r() < .3) look.hat = true;
+  const start = r() < .55 ? NODES.k_gate : NODES.k_sg;
+  const n = mkNPC({ role: 'parkgoer', x: start[0] + rnd(-6, 6), y: start[1], speed: rnd(26, 38), talk: PK_LINES, look });
+  if (kid && r() < .45) n.tool = 'balloon:' + pick(BALLOON_C);
+  const steps = [];
+  if (pre) { const a = pick(parkPOIs()); n.x = a.p[0]; n.y = a.p[1]; n.dir = a.d; steps.push({ wait: rnd(1, 8) }); }
+  for (let i = 0, k = 3 + (r() * 4 | 0); i < k; i++) {
+    const a = pick(parkPOIs());
+    steps.push({ to: a.p }, { wait: a.k === 'ride' ? rnd(6, 16) : rnd(3, 10), dir: a.d, say: r() < .2 ? pick(PK_LINES) : null, fn: q => { if (a.k === 'cart' && r() < .5) q.tool = a.item === 'cocoa' ? 'cocoa' : q.tool; } });
+  }
+  steps.push({ to: start }, { fn: q => { parkgoers.splice(parkgoers.indexOf(q), 1); removeNPC(q); } });
+  runScript(n, steps); parkgoers.push(n);
+}
+/* linh vật đi dạo giữa các điểm, dừng lại vẫy tay */
+const MASCOT_INFO = { reindeer: ['Tuần Lộc Mũi Đỏ', 'Tuần lộc nháy mắt và cọ mũi đỏ vào tay bạn.'], snowman: ['Người Tuyết Bông', 'Người tuyết ôm bạn một cái thật mềm, mát lạnh.'], ginger: ['Bé Bánh Gừng', 'Bánh gừng nhảy một điệu nhỏ rồi đập tay với bạn.'] };
+function mascotLoop(n) {
+  const a = pick(parkPOIs());
+  runScript(n, [{ to: a.p }, { wait: rnd(8, 18), dir: 'down', say: Math.random() < .5 ? pick(['Chào bạn! 👋', 'Chụp hình nha!', 'Giáng Sinh vui vẻ!', 'Ôm cái nào!']) : null }, { fn: q => mascotLoop(q) }]);
+}
+function spawnMascots() {
+  for (const kind of ['reindeer', 'snowman', 'ginger']) {
+    const a = pick(parkPOIs()), n = mkNPC({ role: 'mascot', mascot: kind, name: MASCOT_INFO[kind][0], x: a.p[0], y: a.p[1], speed: 22, talk: ['Giáng Sinh vui vẻ!'], look: randomLook(Math.random) });
+    mascots.push(n); mascotLoop(n);
+  }
+}
+function mascotDialog(n) {
+  const [nm, hug] = MASCOT_INFO[n.mascot];
+  modal.show('🎄 ' + nm, '<p>' + esc(hug) + '</p>', [
+    { label: '📸 Chụp ảnh cùng ' + nm, fn: () => mascotPhoto(n) },
+    { label: '🤗 Ôm / đập tay', fn: () => { emote('❤'); setBubble('Yeah!', 2); if (!P.daily.hugs) { P.daily.hugs = 1; P.peace = Math.min(100, P.peace + 3); toast('Bình an +3'); } } },
+    { label: 'Đóng' }]);
+}
+function mascotPhoto(n) {
+  const cx = (player.x + n.x) / 2, cy = (player.y + n.y) / 2 - 16;
+  SFX.tone(1200, .05, { type: 'square', vol: .04 }); n.waitT = Math.max(n.waitT, 3); n.dir = 'down'; player.dir = 'down';
+  requestAnimationFrame(() => {
+    const W = 120, H = 90, K = 4, pad = 14;
+    const sx = clamp(Math.round(cx - cam.x - W / 2), 0, CVW - W), sy = clamp(Math.round(cy - cam.y - H / 2), 0, CVH - H);
+    const c = document.createElement('canvas'); c.width = W * K + pad * 2; c.height = H * K + pad * 2 + 46;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(cv, sx, sy, W, H, pad, pad, W * K, H * K);
+    g.strokeStyle = '#1a1420'; g.lineWidth = 2; g.strokeRect(pad, pad, W * K, H * K);
+    g.fillStyle = '#9d2428'; g.font = '22px VT323, monospace'; g.textAlign = 'center';
+    g.fillText(P.name + ' & ' + MASCOT_INFO[n.mascot][0] + ' · Công Viên Giáng Sinh', c.width / 2, H * K + pad + 32);
+    const url = c.toDataURL('image/png'); flashT = .5; P.photos = (P.photos || 0) + 1; save();
+    modal.show('📸 Ảnh cùng ' + MASCOT_INFO[n.mascot][0], '<img src="' + url + '" style="width:100%;image-rendering:pixelated;border:2px solid #4a4360"><p><a href="' + url + '" download="cong-vien.png" style="color:var(--accent)">⬇ Tải ảnh về máy</a></p>', [{ label: 'Đóng' }]);
+  });
+}
+
+/* ---- đi trò chơi ---- */
+const hasPass = () => P.daily.pass === S.dayIdx + 1;
+function rideStatus(id) { const c = rideClock(id, pkNow()); return c.run ? 'đang chạy, còn ' + Math.ceil(c.left) + ' giây' : 'đang mời khách lên (' + Math.ceil(c.wait) + ' giây)'; }
+function rideDialog(id) {
+  const r = RIDE[id], pass = hasPass(), done = (P.rides || {})[id] || 0;
+  if (player.ride) return;
+  modal.show(r.icon + ' ' + r.name, '<p>' + esc(r.desc) + '</p><p class="dim">Giá vé: ' + fmtMoney(r.price) + (pass ? ' · bạn có vé trọn ngày' : '') + ' · Trò chơi ' + rideStatus(id) + '.' + (done ? ' Bạn đã đi ' + done + ' lần.' : '') + '</p>', [
+    pass ? { label: '🎟 Lên ' + r.short.toLowerCase() + ' (vé trọn ngày)', fn: () => boardRide(id, 0) }
+      : { label: '🎟 Mua vé ' + fmtMoney(r.price), disabled: P.money < r.price, sub: 'bạn có ' + fmtMoney(P.money), fn: () => boardRide(id, r.price) },
+    ...(pass ? [] : [{ label: '🎫 Mua vé trọn ngày ' + fmtMoney(PARK_PASS), sub: 'đi mọi trò trong hôm nay', disabled: P.money < PARK_PASS, fn: () => { buyPass(); boardRide(id, 0); } }]),
+    { label: 'Để sau' }]);
+}
+function buyPass() { P.money -= PARK_PASS; P.daily.spent = (P.daily.spent || 0) + PARK_PASS; P.daily.pass = S.dayIdx + 1; SFX.coin && SFX.coin(); toast('🎫 Đã mua vé trọn ngày: đi mọi trò không giới hạn trong hôm nay!'); save(); }
+function boardRide(id, price) {
+  const arr = S.park.r[id]; let slot = arr.findIndex(v => !v);
+  if (slot < 0) slot = arr.findIndex(v => v && !v.me && !v.peer);   // nhường chỗ của khách
+  if (slot < 0) { toast('Trò này đã kín chỗ, đợi chuyến sau nhé.', 'warn'); return; }
+  if (price) { P.money -= price; P.daily.spent = (P.daily.spent || 0) + price; }
+  const c = rideClock(id, pkNow());
+  player.bench = null; player.seat = null;
+  player.ride = { park: id, slot, st: c.run ? 'queue' : 'seat', paid: price };
+  if (c.run) { player.x = PK.rides[id].ix; player.y = PK.rides[id].iy; player.dir = 'up'; toast('⏳ Xếp hàng chờ chuyến sau (khoảng ' + Math.ceil(c.left) + ' giây). E: rời hàng.'); }
+  else { arr[slot] = { look: P.look, me: true }; toast(RIDE[id].icon + ' Đã lên ' + RIDE[id].name + '. Chuyến bắt đầu sau ' + Math.ceil(c.wait) + ' giây.' + (id === 'bumper' ? ' Dùng phím đi để lái xe!' : '')); }
+  save();
+}
+function parkLeave(early) {
+  const rd = player.ride; if (!rd || !rd.park) return;
+  const arr = S.park.r[rd.park], p = PK.rides[rd.park];
+  if (arr[rd.slot] && arr[rd.slot].me) arr[rd.slot] = null;
+  player.ride = null; player.hidden = false; player.x = p.ix; player.y = p.iy; player.dir = 'down'; player.pose = 'stand';
+  if (early) { if (rd.paid) { P.money += rd.paid; toast('Đã rời hàng, hoàn lại ' + fmtMoney(rd.paid) + '.'); } else toast('Đã rời hàng.'); return; }
+  const r = RIDE[rd.park]; P.rides = P.rides || {}; P.rides[r.id] = (P.rides[r.id] || 0) + 1;
+  P.peace = Math.min(100, P.peace + r.peace); P.energy = Math.max(0, P.energy - 2);
+  const tried = RIDES.filter(q => P.rides[q.id]).length;
+  toast(r.icon + ' ' + r.done + ' (Bình an +' + r.peace + ')');
+  if (P.rides[r.id] === 1 && tried === RIDES.length && !P.allRides) { P.allRides = 1; P.money += 50; setTimeout(() => toast('🏆 Bạn đã đi đủ ' + RIDES.length + ' trò của công viên! Thưởng 50 đồng vàng.', 'good'), 1600); }
+  else if (P.rides[r.id] === 1) setTimeout(() => toast('🎢 Đã thử ' + tried + '/' + RIDES.length + ' trò công viên.'), 1600);
+  save();
+}
+/* khách NPC ngồi kín dần mỗi lượt mới */
+function refillRide(id) {
+  const arr = S.park.r[id], busy = { coaster: .8, drop: .7, ship: .75, swing: .6, bumper: .7, cups: .6, octo: .65, train: .55, ice: .7, tube: .7, bounce: .9 }[id] || .6;
+  for (let i = 0; i < arr.length; i++) if (!(arr[i] && (arr[i].me || arr[i].peer))) arr[i] = Math.random() < busy ? { look: randomLook(Math.random, (id === 'bounce' || Math.random() < .25) ? 'kid' : undefined) } : null;
+}
+function parkInput() {
+  let dx = 0, dy = 0;
+  if (keys['arrowleft'] || keys['a'] || touch.x < -.3) dx -= 1;
+  if (keys['arrowright'] || keys['d'] || touch.x > .3) dx += 1;
+  if (keys['arrowup'] || keys['w'] || touch.y < -.3) dy -= 1;
+  if (keys['arrowdown'] || keys['s'] || touch.y > .3) dy += 1;
+  const l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l];
+}
+let parkInit = false, pkWas = {}, fwT = 0, paradeOn = false;
+function parkTick(dt) {
+  const t = pkNow();
+  if (!parkInit) { parkInit = true; for (const r of RIDES) refillRide(r.id); for (let i = 0; i < 34; i++) spawnParkgoer(true); spawnMascots(); }
+  // giữ 28–40 khách trong công viên
+  if (parkgoers.length < 28 || (parkgoers.length < 40 && Math.random() < dt * .25)) spawnParkgoer(false);
+  for (const r of RIDES) {
+    const c = rideClock(r.id, t), was = pkWas[r.id];
+    if (was !== undefined && was && !c.run) {   // vừa hết lượt: khách xuống, khách mới lên
+      if (player.ride && player.ride.park === r.id && player.ride.st === 'run') parkLeave(false);
+      refillRide(r.id);
+    }
+    pkWas[r.id] = c.run;
+  }
+  const rd = player.ride;
+  if (rd && rd.park) {
+    const c = rideClock(rd.park, t), arr = S.park.r[rd.park];
+    if (rd.st === 'queue' && !c.run) {
+      if (arr[rd.slot] && (arr[rd.slot].me || arr[rd.slot].peer)) { const s = arr.findIndex(v => !v || (!v.me && !v.peer)); if (s >= 0) rd.slot = s; }
+      arr[rd.slot] = { look: P.look, me: true }; rd.st = 'seat'; toast('🎟 Tới lượt bạn! Chuyến bắt đầu sau ' + Math.ceil(c.wait) + ' giây.');
+    }
+    if (rd.st === 'seat' && c.run) { rd.st = 'run'; if (rd.park === 'ice') toast('🏰 Xe trôi vào lâu đài băng…'); }
+    if (rd.st !== 'queue') {
+      if (!(arr[rd.slot] && arr[rd.slot].me)) arr[rd.slot] = { look: P.look, me: true };
+      const q = RIDE_GEO[rd.park](PK.rides[rd.park], rd.slot, t, S);
+      player.x = q.x; player.y = q.y; player.dir = q.dir; player.hidden = !!q.hide;
+      if (rd.park === 'drop' && rd.st === 'run' && c.u > 12.4 && c.u < 12.6 && !rd.yelled) { rd.yelled = 1; setBubble('Áaaaa!', 1.6); }
+      if (rd.park === 'coaster' && rd.st === 'run' && q.y < PK.rides.coaster.y + 200 && !rd.yelled) { rd.yelled = 1; setBubble('Wiii!', 1.6); }
+    }
+  }
+  // xe điện đụng mô phỏng khi người chơi ở gần
+  const bp = PK.rides.bumper;
+  if (Math.abs(player.x - bp.x - 240) < 520 && Math.abs(player.y - bp.y - 140) < 360) {
+    const B = S.park.bump || bumperState(S, bp), n0 = B.bonk || 0;
+    bumperStep(S, bp, dt, t, rd && rd.park === 'bumper' && rd.st === 'run' ? parkInput() : null);
+    if ((B.bonk || 0) > n0 && B.bonkAt && rd && rd.park === 'bumper' && (B.bonkAt[2] === rd.slot || B.bonkAt[3] === rd.slot)) SFX.tone(140, .12, { type: 'square', vol: .05 });
+  }
+  paradeTick(t);
+  fireworkTick(dt);
+}
+
+/* ---- đoàn diễu hành: mỗi 6 phút, đi quanh khu giữa công viên ---- */
+const PARADE_EVERY = 360, PARADE_SPEED = 24;
+const PARADE_PATH = [[2990, 392], [4280, 392], [4280, 712], [3384, 712], [3384, 392], [3700, 392]];
+const PARADE_LEN = PARADE_PATH.reduce((s, p, i) => i ? s + dist(p[0], p[1], PARADE_PATH[i - 1][0], PARADE_PATH[i - 1][1]) : 0, 0);
+const PARADE_UNITS = [['band', 0], ['band', 14], ['reindeer', 34], ['float:sleigh', 70], ['snowman', 108], ['band', 128], ['band', 142], ['float:gift', 176], ['ginger', 214], ['float:globe', 252], ['band', 288], ['band', 302]];
+const PARADE_DUR = (PARADE_LEN + 320) / PARADE_SPEED;
+function paradeAt(s) {
+  if (s < 0) return null;
+  for (let i = 1; i < PARADE_PATH.length; i++) {
+    const a = PARADE_PATH[i - 1], b = PARADE_PATH[i], L = dist(a[0], a[1], b[0], b[1]);
+    if (s <= L) { const f = s / L; return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, dir: Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (b[0] > a[0] ? 'right' : 'left') : (b[1] > a[1] ? 'down' : 'up') }; }
+    s -= L;
+  }
+  return null;
+}
+const paradeClock = t => { const c = ((t - 90) % PARADE_EVERY + PARADE_EVERY) % PARADE_EVERY; return c < PARADE_DUR ? c : -1; };
+const BAND_LOOKS = [0, 1, 2, 3].map(i => Object.assign(randomLook(mulberry(700 + i)), { outfit: 1, top: '#c8262c', bottom: '#f7f3ea', cap: 7, capC: '#c8262c' }));
+function paradeTick(t) {
+  const c = paradeClock(t), on = c >= 0;
+  if (on && !paradeOn && pkArea()) toast('🎉 Đoàn diễu hành Giáng Sinh bắt đầu ở cổng công viên!');
+  paradeOn = on;
+}
+function paradeDraw(list, vis) {
+  const c = paradeClock(pkNow()); if (c < 0) return;
+  const head = c * PARADE_SPEED;
+  PARADE_UNITS.forEach(([k, off], i) => {
+    const q = paradeAt(head - off); if (!q || !vis({ x: q.x - 30, y: q.y - 50, w: 60, h: 60 })) return;
+    const bob = Math.abs(Math.sin(S.t * 6 + i)) * 1.5;
+    if (k === 'band') list.push({ y: q.y, f: () => { drawChar(ctx, BAND_LOOKS[i % 4], q.x, q.y - bob, q.dir, 'stand', (S.t * 9 | 0) % 8, 1, null); } });
+    else if (k.startsWith('float:')) list.push({ y: q.y + 6, f: () => drawFloat(k.slice(6), q.x, q.y) });
+    else list.push({ y: q.y, f: () => drawMascot(ctx, { mascot: k, x: q.x, y: q.y, moving: true }, S.t) });
+  });
+}
+function drawFloat(kind, x, y) {
+  const spr = cachedSprite('pkFloat' + kind, 56, 46, g => {
+    const P2 = pp(g);
+    P2('#2f6aa8', 2, 30, 52, 10); P2('#4a8ad8', 2, 30, 52, 2); for (let k = 4; k < 54; k += 8) P2('#ffd84a', k, 36, 4, 2);
+    P2('#1a1420', 8, 40, 8, 6); P2('#1a1420', 40, 40, 8, 6);
+    if (kind === 'sleigh') { P2('#c8262c', 8, 14, 40, 16); P2('#e84a4a', 8, 14, 40, 3); P2('#ffd84a', 6, 28, 44, 2); P2('#8a5a32', 30, 4, 14, 10); P2('#ffd84a', 32, 6, 4, 4); P2('#3f9a4a', 12, 6, 12, 8); P2('#c8262c', 16, 2, 4, 6); }
+    else if (kind === 'gift') { P2('#3f9a4a', 10, 6, 36, 24); P2('#5ab86a', 10, 6, 36, 3); P2('#ffd84a', 26, 6, 4, 24); P2('#ffd84a', 10, 16, 36, 4); P2('#ffd84a', 20, 0, 6, 6); P2('#ffd84a', 30, 0, 6, 6); }
+    else { for (let yy = 0; yy < 28; yy++) { const hw = Math.round(Math.sqrt(196 - (yy - 14) * (yy - 14))); P2(yy < 6 ? '#e8f4ff' : '#bfe0f4', 28 - hw, 2 + yy, hw * 2, 1); } P2('#f7f8fc', 18, 20, 20, 8); P2('#3b7a3a', 24, 10, 8, 10); P2('#8a5a32', 14, 28, 28, 4); }
+  });
+  g_float(spr, x, y);
+}
+function g_float(spr, x, y) { ctx.drawImage(spr, Math.round(x - spr.width / 2), Math.round(y - spr.height + 6)); }
+
+/* ---- pháo hoa trên lâu đài khi trời tối ---- */
+const FW_COLS = ['#ff5a5a', '#ffd84a', '#5be08a', '#5c8fd6', '#c78bff', '#ff9ac0', '#ffffff'];
+function fireworkTick(dt) {
+  const L = S.park.fw;
+  if (S.night > .3 && player.x > T16(186)) {   // trời tối trong công viên: pháo hoa nở trên nửa trên khung nhìn
+    fwT -= dt;
+    if (fwT <= 0) { fwT = .45 + Math.random() * 1; const x = player.x + rnd(-170, 170); L.push({ st: 'up', x, y: player.y + 100, vy: -170 - Math.random() * 60, ty: player.y - 50 - Math.random() * 55, c: pick(FW_COLS) }); }
+  }
+  for (const f of L) {
+    if (f.st === 'up') { f.y += f.vy * dt; if (f.y <= f.ty) { f.st = 'boom'; f.age = 0; f.life = 1.4 + Math.random() * .6; f.r = 0; const n = 26 + (Math.random() * 14 | 0); f.sp = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [Math.cos(a), Math.sin(a)]; }); if (Math.abs(player.x - f.x) < 500) SFX.tone(90 + Math.random() * 40, .25, { type: 'triangle', vol: .03 }); } }
+    else { f.age += dt; f.r = 44 * (1 - Math.pow(1 - Math.min(1, f.age / .8), 3)); }
+  }
+  S.park.fw = L.filter(f => f.st === 'up' || f.age < f.life);
+}
+/* ánh sáng ban đêm cho công viên */
+function parkLights(hole) {
+  if (player.x < T16(170)) return;
+  for (const r of RIDES) { const p = PK.rides[r.id]; hole(p.x + p.w / 2, p.y + p.h * .6, Math.min(140, p.w * .4), .5); }
+  hole(PK.castle.x + 160, PK.castle.y + 170, 150, .6);
+  for (const c of PK.carts) hole(c.x + 18, c.y + 20, 30, .5);
+  for (const f of S.park.fw) if (f.st === 'boom') hole(f.x, f.y, 60, Math.max(0, .6 - f.age / f.life * .6));
+}
+/* chữ trên biển trò chơi (vẽ ở canvas chữ cho sắc nét) */
+function parkSigns(signText, near) {
+  if (near(PK.sign.x + 60, PK.sign.y)) signText(PK.sign.x + 60, PK.sign.y + 21, 'CÔNG VIÊN GIÁNG SINH', '#ffe680', .9);
+  for (const r of RIDES) { const p = PK.rides[r.id]; if (p.sign && near(p.sign[0], p.sign[1])) signText(p.sign[0], p.sign[1], r.short, '#ffe9a8', .85); }
+  if (near(3872, 220)) signText(3872, 191, 'LÂU ĐÀI GIÁNG SINH', '#ffe680', .8);
+}
+/* cảnh bên trong lâu đài băng (vẽ phủ khung nhìn khi xe đã vào trong) */
+const ICE_SCENES = [['Hang pha lê', '#0e2a4a', '#3a7ab8'], ['Rừng thông tuyết dưới cực quang', '#0c2238', '#2a5a5a'], ['Xưởng đồ chơi của các chú lùn', '#2a160c', '#6e3a1e'], ['Bầu trời sao Giáng Sinh', '#05060f', '#1a1a3a']];
+function parkOverlay() {
+  const rd = player.ride; if (!rd || rd.park !== 'ice' || !player.hidden) return;
+  const c = rideClock('ice', pkNow()), u = c.u - 2.5, dur = RIDE.ice.run - 5, k = Math.min(3, Math.floor(u / dur * 4)), sc = ICE_SCENES[Math.max(0, k)], lu = (u / dur * 4) % 1;
+  if (rd.scene !== k) { rd.scene = k; toast('🏰 ' + sc[0]); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const W = CVW, H = CVH, gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sc[1]); gr.addColorStop(1, sc[2]); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  const sh = u * 26;
+  if (k === 0) { for (let i = 0; i < 26; i++) { const x = ((i * 53 - sh * (1 + (i % 3) * .5)) % (W + 60) + W + 60) % (W + 60) - 30, h = 30 + (i * 37 % 70), top = i % 2; ctx.fillStyle = ['#9fd2ee', '#c8ecff', '#6ab0e0'][i % 3]; for (let y = 0; y < h; y++) { const w = Math.max(1, (h - y) / h * 10); ctx.fillRect(Math.round(x - w / 2), top ? y : H - y, Math.ceil(w), 1); } } }
+  if (k === 1) { for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(' + (60 + i * 20) + ',230,' + (160 + i * 15) + ',.34)'; for (let x = 0; x < W; x += 2) ctx.fillRect(x, 30 + i * 8 + Math.sin(x * .03 + S.t + i) * 10, 2, 10); } for (let i = 0; i < 18; i++) { const x = ((i * 41 - sh * 1.4) % (W + 40) + W + 40) % (W + 40) - 20; ctx.fillStyle = '#123018'; for (let y = 0; y < 50; y++) ctx.fillRect(Math.round(x - y / 3), H - 60 + y, Math.ceil(y / 1.5), 1); ctx.fillStyle = '#f4f8fc'; ctx.fillRect(Math.round(x - 2), H - 60, 4, 2); } ctx.fillStyle = '#f4f8fc'; ctx.fillRect(0, H - 12, W, 12); }
+  if (k === 2) { ctx.fillStyle = '#4a2a14'; ctx.fillRect(0, H - 50, W, 50); for (let i = 0; i < 9; i++) { const x = ((i * 70 - sh * 1.2) % (W + 70) + W + 70) % (W + 70) - 35; ctx.fillStyle = '#8a5a32'; ctx.fillRect(x - 24, H - 70, 48, 8); ctx.fillStyle = ['#c8262c', '#3f9a4a', '#5c8fd6', '#ffd84a'][i % 4]; ctx.fillRect(x - 8, H - 84 + Math.abs(Math.sin(S.t * 4 + i)) * -6, 14, 14); ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - 2, H - 84 + Math.abs(Math.sin(S.t * 4 + i)) * -6, 2, 14); ctx.fillStyle = '#3f9a4a'; ctx.fillRect(x + 14, H - 66, 6, 10); ctx.fillStyle = '#c8262c'; ctx.fillRect(x + 14, H - 70, 6, 4); } }
+  if (k === 3) { for (let i = 0; i < 90; i++) { const x = (i * 97) % W, y = (i * 61) % (H - 40); ctx.fillStyle = Math.sin(S.t * 3 + i) > .3 ? '#fff3b0' : '#7a7aa8'; ctx.fillRect(x, y, 1, 1); } ctx.fillStyle = '#ffd84a'; const sx = W / 2, sy = 40; for (let r = 0; r < 4; r++) { ctx.fillRect(sx - r, sy - 10 + r * 2, r * 2 + 1, 1); ctx.fillRect(sx - 10 + r * 2, sy - r, 1, r * 2 + 1); } ctx.fillRect(sx - 2, sy - 2, 5, 5); }
+  // chiếc xe của mình ở dưới khung
+  const vx = W / 2, vy = H - 14 + Math.sin(S.t * 3) * 1;
+  const spr = getSprite(P.look, 'up', 0, 'sit'); ctx.drawImage(spr, Math.round(vx - spr.width / 2), Math.round(vy - spr.height + 4));
+  ctx.fillStyle = '#1a1420'; ctx.fillRect(vx - 13, vy - 4, 26, 10); ctx.fillStyle = '#5c8fd6'; ctx.fillRect(vx - 12, vy - 3, 24, 8); ctx.fillStyle = '#bfe8ff'; ctx.fillRect(vx - 12, vy - 3, 24, 1);
+  const fade = Math.min(1, u / .6, (dur - u) / .6, Math.min(lu, 1 - lu) * 12 + .0); if (fade < 1) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - Math.max(0, fade)) + ')'; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+/* hộp thoại: bản đồ công viên, lâu đài, xe đồ ăn */
+function parkMapDialog() {
+  const rows = RIDES.map(r => '<tr><td>' + r.icon + ' ' + esc(r.name) + ((P.rides || {})[r.id] ? ' ✓' : '') + '</td><td>' + r.price + '</td><td class="dim">' + rideStatus(r.id) + '</td></tr>').join('');
+  const pc = paradeClock(pkNow()), next = pc >= 0 ? 'đang diễn ra' : 'sau khoảng ' + Math.ceil((PARADE_EVERY - ((pkNow() - 90) % PARADE_EVERY + PARADE_EVERY) % PARADE_EVERY) / 60) + ' phút';
+  modal.show('🗺 Công Viên Giáng Sinh', '<table class="lb"><tr><th>Trò chơi</th><th>Giá</th><th>Trạng thái</th></tr>' + rows + '</table><p class="dim">Đoàn diễu hành: ' + next + '. Pháo hoa trên lâu đài mỗi tối. Đã thử ' + RIDES.filter(r => (P.rides || {})[r.id]).length + '/' + RIDES.length + ' trò.</p>', [
+    hasPass() ? { label: '🎫 Bạn đã có vé trọn ngày', disabled: true } : { label: '🎫 Mua vé trọn ngày ' + fmtMoney(PARK_PASS), disabled: P.money < PARK_PASS, sub: 'bạn có ' + fmtMoney(P.money), fn: buyPass },
+    { label: 'Đóng' }]);
+}
+function castleDialog() {
+  modal.show('🏰 Lâu đài Giáng Sinh', '<p>Biểu tượng của công viên, phủ tuyết và đèn sao. ' + (S.night > .3 ? 'Pháo hoa đang nở rộ trên các ngọn tháp!' : 'Khi trời tối, pháo hoa sẽ bắn lên từ phía sau lâu đài.') + '</p>', [
+    { label: '🙏 Ngắm lâu đài một lúc', fn: () => { emote('✨'); if (!P.daily.castle) { P.daily.castle = 1; P.peace = Math.min(100, P.peace + 2); toast('Bình an +2'); } } },
+    { label: 'Đóng' }]);
+}
+function cartDialog(p) {
+  const it = XITEMS[p.item];
+  modal.show(it.icon + ' Xe ' + it.name.toLowerCase(), '<p>Món ngon nóng hổi cho chuyến đi chơi.</p>', [
+    { label: 'Mua ' + it.icon + ' ' + it.name + ' — ' + fmtMoney(it.price), disabled: P.money < it.price, sub: 'bạn có ' + fmtMoney(P.money), fn: () => { buy(p.item, it.price); toast('Đã mua ' + it.icon + ' ' + it.name + '. Mở túi (I) để dùng.'); save(); } },
+    { label: 'Đóng' }]);
 }
 
 window.__church = { S, get P() { return P; }, player, npcs, Net, timeAt, dayPlan, MG, ACTS, XM, useItem, talkTo, arcade: arcadeAPI };   // tiện gỡ lỗi

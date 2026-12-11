@@ -2,7 +2,7 @@
 /* =====================================================================
    BẢN ĐỒ KHUÔN VIÊN GIÁO XỨ
    ===================================================================== */
-const MAP_W = 186, MAP_H = 64;   // cột 72–150: khu chợ Giáng Sinh, cột 152–184: khu trò chơi
+const MAP_W = 300, MAP_H = 64;   // cột 72–150: khu chợ Giáng Sinh, cột 152–184: khu trò chơi, cột 186–298: công viên (park.js)
 const WORLD_W = MAP_W * TILE, WORLD_H = MAP_H * TILE;
 
 const map = {
@@ -23,6 +23,7 @@ const AREAS = [
   { id: 'parking', name: 'Bãi Giữ Xe', x0: 2, y0: 46, x1: 18, y1: 61 },
   { id: 'market', name: 'Chợ Giáng Sinh', x0: 72, y0: 1, x1: 150, y1: 63 },
   { id: 'arcade', name: 'Khu Trò Chơi', x0: 151, y0: 1, x1: 184, y1: 62 },
+  { id: 'park', name: 'Công Viên Giáng Sinh', x0: 186, y0: 1, x1: 298, y1: 63 },
   { id: 'yard', name: 'Sân Nhà Thờ', x0: 0, y0: 0, x1: MAP_W, y1: MAP_H },
 ];
 function areaAt(px, py) { const tx = px / TILE | 0, ty = py / TILE | 0; for (const a of AREAS) if (tx >= a.x0 && tx <= a.x1 && ty >= a.y0 && ty <= a.y1) return a; return AREAS[AREAS.length - 1]; }
@@ -68,7 +69,7 @@ function buildWorld() {
   map.fill(61, 54, 72, 55, T.PATH);                 // lối nam: nối đường ngang phía nam
   // ---- khu trò chơi (phía đông chợ): sàn gỗ, hàng rào cột 151 có hai lối vào
   map.fill(151, 0, 151, MAP_H - 1, T.FENCE);
-  map.fill(152, 1, MAP_W - 2, MAP_H - 2, T.DECK);
+  map.fill(152, 1, 184, MAP_H - 2, T.DECK);
   for (const [y0, y1] of ARC_GATES) map.fill(151, y0, 151, y1, T.DECK);
 
   // ---- nhà thờ
@@ -176,6 +177,7 @@ function buildWorld() {
   for (const x of [32, 39]) addProp({ k: 'poinsettia', x: T16(x) + 1, y: T16(15) + 2, w: 14, h: 14, noSolid: true });
   buildMarket();
   buildArcade();
+  buildPark();
 }
 
 /* ------------------------------------------------ CHỢ GIÁNG SINH

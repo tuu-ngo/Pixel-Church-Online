@@ -91,6 +91,12 @@ Trên điện thoại có cần điều khiển ảo và nút bấm.
 - Bắt quà Giáng Sinh (hứng quà, tránh than), Gõ người tuyết (đừng gõ nhầm ông già Noel), Lật thẻ trí nhớ, Ném tuyết trúng đích, Tuần lộc vượt rào, Xếp tháp hộp quà, Chuông nhớ nhạc, Câu cá trên băng, Xe trượt né cây, Thả quà ống khói.
 - Chơi bằng bàn phím, chuột hoặc chạm. Mỗi ngày nhận thưởng đủ tới 150 đồng vàng, quá mức đó thưởng còn 1/3. Bảng kỷ lục ở góc đông nam ghi điểm cao nhất của bạn ở từng trò.
 
+**Công Viên Giáng Sinh** (đi tiếp qua cổng phía đông của khu trò chơi). Một công viên giải trí lớn quanh tòa lâu đài phủ tuyết:
+- 11 trò cưỡi: tàu lượn Bắc Cực (vòng quanh núi tuyết), tháp rơi Ngôi Sao, thuyền lắc Cướp Biển Tuyết, đu dây xoay Bông Tuyết, xe điện đụng (tự lái bằng phím đi hoặc cần điều khiển), tách trà xoay, bạch tuộc Vui Vẻ, tàu hỏa Tuần Lộc quanh cây thông ánh sáng, lâu đài Băng Tuyết (xe đi vào trong, xem cảnh hang pha lê, cực quang, xưởng đồ chơi), đồi trượt phao tuyết, lâu đài hơi nhún nhảy.
+- Đứng ở cổng trò chơi nhấn E để mua vé (10–30 đồng vàng) hoặc vé trọn ngày 120 đồng vàng. Mỗi trò chạy theo lượt: đang chạy thì xếp hàng chờ lượt sau; trước khi chạy có thể nhấn E để xuống và được hoàn vé. Đi xong được cộng Bình an; đi đủ 11 trò được thưởng 50 đồng vàng.
+- Bản đồ công viên ở cổng vào cho biết trò nào đang chạy và giờ diễu hành. Ba linh vật (tuần lộc, người tuyết, bánh gừng) đi dạo, nhấn E để chụp ảnh cùng. Đoàn diễu hành đi quanh công viên mỗi 6 phút, tối có pháo hoa. Xe bán bỏng ngô, kẹo bông, churros, táo bọc đường, ca cao.
+- Khi chơi online, mọi người thấy nhau ngồi trên cùng một lượt trò chơi (đồng hồ trò chơi dùng chung cả phòng).
+
 **Tiền trong game** là đồng vàng (không dùng tiền thật). Nhân vật mới có 100 đồng vàng, mỗi sáng được thêm 20. Save cũ tính bằng ₫ được tự đổi sang (1 đồng vàng = 1.000₫ cũ).
 
 **Online**: không cần mã phòng, ai chọn "Chơi online cùng mọi người" cũng vào chung một giáo xứ (tối đa 80 người cùng lúc). Mọi người trong phòng dùng chung đồng hồ nên cùng dự một Thánh Lễ. Thấy nhau đi lại, ngồi, quỳ, biểu cảm, trò chuyện, chúc bình an cho nhau, thắp nến và kéo chuông cho cả phòng. Nếu không kết nối được máy chủ, game tự chuyển sang chế độ nhiều tab trên cùng máy.
@@ -112,6 +118,7 @@ public/            trang game (HTML/CSS/JS thuần, không cần build)
   js/data.js       kinh nguyện, lịch phụng vụ, câu hỏi giáo lý, lời thoại
   js/art.js        vẽ pixel: tile, đồ vật, sprite nhân vật
   js/world.js      bản đồ giáo xứ, va chạm, ghế ngồi
+  js/park.js       công viên Giáng Sinh: bố cục, 11 trò cưỡi, lâu đài, linh vật, pháo hoa
   js/audio.js      chuông, organ, giai điệu (WebAudio)
   js/net.js        solo / nhiều tab / WebSocket
   js/arcade.js     khu trò chơi: 10 mini-game kiếm đồng vàng (nạp trước main.js)

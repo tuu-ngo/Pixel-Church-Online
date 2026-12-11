@@ -4,7 +4,7 @@
    Kiểm tra dữ liệu người chơi gửi lên, lọc chat, chống spam, bảng xếp hạng khu trò chơi.
    ===================================================================== */
 export const MAX_PLAYERS = 80;
-export const WORLD_W = 186 * 16, WORLD_H = 64 * 16;
+export const WORLD_W = 300 * 16, WORLD_H = 64 * 16;
 // các loại tin được chuyển tiếp cho người khác sau khi kiểm tra
 export const RELAY = new Set(['st', 'emo', 'chat', 'peace', 'candle', 'bell', 'bye', 'look', 'snow', 'snowhit', 'gift', 'score']);
 // điểm tối đa hợp lý của mỗi trò (cao hơn mức chơi giỏi thật một chút) để chặn điểm giả
@@ -50,7 +50,7 @@ export function cleanState(m) {
   const s = { t: 'st', x: num(m.x, 0, WORLD_W), y: num(m.y, 0, WORLD_H), dir: DIRS.has(m.dir) ? m.dir : 'down', pose: POSES.has(m.pose) ? m.pose : 'stand', mv: num(m.mv, 0, 2) };
   if (typeof m.area === 'string') s.area = m.area.slice(0, 16);
   if (typeof m.h === 'string' && /^[a-z0-9:#]{1,24}$/i.test(m.h)) s.h = m.h;          // đồ đang cầm (bóng bay, đèn…)
-  if (typeof m.rd === 'string' && /^[cw][0-9]$/.test(m.rd)) s.rd = m.rd;              // đang cưỡi ngựa gỗ (c) / ngồi đu quay (w) ở chỗ số mấy
+  if (typeof m.rd === 'string' && /^[a-z]{1,8}[0-9]{1,2}$/.test(m.rd)) s.rd = m.rd;   // đang cưỡi: c/w (ngựa gỗ, đu quay) hoặc mã trò công viên + số ghế
   if (typeof m.g === 'string' && SCORE_CAP[m.g] !== undefined) s.g = m.g;            // đang chơi trò nào ở khu trò chơi
   return s;
 }
