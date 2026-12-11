@@ -651,9 +651,16 @@ const SKINS = ['#f6d7b8', '#ecc49e', '#d9a87e', '#b98260', '#8e5c3e'];
 const HAIRS = ['#1e1620', '#3a2418', '#6e4426', '#8a5a32', '#a8a4ac'];
 const TOPS = ['#f7f3ea', '#5c8fd6', '#c8352e', '#3f7a3a', '#e8b83a', '#9a6ad8', '#e8803a', '#2e3a5c', '#7ab8d8', '#e88fb4'];
 const BOTTOMS = ['#2b2b33', '#3a3450', '#5a4a3a', '#1f2f4a', '#6e6e78', '#e8e4dc'];
-const OUTFITS = ['hoodie', 'coat', 'sweater', 'jacket'];
+const OUTFITS = ['hoodie', 'coat', 'sweater', 'jacket', 'tshirt', 'puffer', 'shirt', 'turtle', 'dress', 'overall', 'cardigan'];
+const HAIR_STYLES = 10;
+const HAIR_COLORS = ['#1e1620', '#3a2418', '#6e4426', '#8a5a32', '#b07840', '#c8582a', '#e0b85a', '#f2e2b4', '#a8a4ac', '#f4f0e6', '#e88fb4', '#5c8fd6', '#3f8a5a', '#8a5ad8'];
+const EYE_COLORS = ['#6a4430', '#3a2418', '#3a6aa8', '#3f8a4a', '#b07a2a', '#7a4a9a', '#5a5a66', '#a83a3a'];
+const TOP_COLORS = ['#f7f3ea', '#cfc8bc', '#5c8fd6', '#2e3a5c', '#7ab8d8', '#c8352e', '#8a2a3a', '#3f7a3a', '#2a5a3a', '#e8b83a', '#e8803a', '#9a6ad8', '#e88fb4', '#8a5a32', '#3a3450', '#2b2b33'];
+const BOTTOM_COLORS = ['#2b2b33', '#1e1c22', '#3a3450', '#1f2f4a', '#3a5a8a', '#5a4a3a', '#8a7050', '#6e6e78', '#e8e4dc', '#8a2a3a', '#2a5a3a', '#c8a07a'];
+const SHOE_COLORS = ['#2a2228', '#f4f0e6', '#7a4a2c', '#c8352e', '#2e3a5c', '#5a5a66', '#e8b83a', '#3f7a3a'];
+const ACC_COLORS = ['#c8352e', '#3f7a3a', '#f4f0e6', '#e8b83a', '#5c8fd6', '#9a2f4a', '#e88fb4', '#2e3a5c', '#e8803a', '#9a6ad8'];
 const ACCENTS = ['#c8352e', '#3f7a3a', '#f4f0e6', '#e8b83a', '#5c8fd6', '#9a2f4a'];
-const SPRITE_W = 18, SPRITE_H = 28;
+const SPRITE_W = 18, SPRITE_H = 31, SPRITE_TOP = 3;   // 3px trống phía trên cho mũ, sừng, quả bông
 const spriteCache = new Map();
 const SHOE = '#2a2228', SOLE = '#ece8e0', EYE = '#1e1418', GOLD = '#e8c45a', CANE = '#7a4f2c';
 
@@ -697,6 +704,31 @@ const CHAR_TPL = {
       up: { oy: -2, rows: ['.......dHhd.......', '.......dhhd.......', '.....ddhhhhdd.....', '....dhhHHhhhhd....', '...dhHHLHhhhhhd...',
         '..dhHLHhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '...dhhhhhhhhhhd...', '....dddddddddd....'] },
     },
+    4: {   // dựng đứng
+      down: { oy: -2, rows: ['....d..d..d..d....', '...dhd.hhdhhdhhd..', '...dhHdhHhdhHhhd..', '..dhHLhhHLhhHhhhd.', '..dhhhhhhhhhhhhhd.', '..dhhhhhhhhhhhhd..', '..dhhhdhhhhdhhhd..', '..dd..d....d..dd..', '..d............d..'] },
+      right: { oy: -2, rows: ['.....d..d..d......', '....dhddhhdhd.....', '...dhHhhHhhHhd....', '..dhHLhhHLhhHhd...', '.dhhhhhhhhhhhhhd..', '.dhhhhhhhhhhhhd...', '.dhhhhhhdhhhdhd...', '.dhd....d.........', '.dd...............'] },
+      up: { oy: -2, rows: ['....d..d..d..d....', '...dhd.hhdhhdhhd..', '...dhHdhHhdhHhhd..', '..dhHLhhHLhhHhhhd.', '..dhhhhhhhhhhhhhd.', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '...dhhhhhhhhhhd...', '....dddddddddd....'] },
+    },
+    5: {   // buộc gọn (đuôi ngựa / hai bím vẽ thêm bằng code)
+      down: { oy: 0, rows: ['......dddddd......', '....dhhHHhhhhd....', '...dhHHLHhhhhhd...', '..dhHLHhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhdhhhdhhhhd..', '..dh..........hd..', '..d............d..'] },
+      right: { oy: 0, rows: ['.....dddddd.......', '...dhhHHhhhhd.....', '..dhHHLHhhhhhd....', '.dhHLHhhhhhhhhd...', '.dhhhhhhhhhhhhhd..', '.dhhhhhhdhhhdhhd..', '.dhhd.............', '..dd..............'] },
+      up: { oy: 0, rows: ['......dddddd......', '....dhhHHhhhhd....', '...dhHHLHhhhhhd...', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '...dhhhhhhhhhhd...', '....dddddddddd....'] },
+    },
+    7: {   // xoăn bồng
+      down: { oy: 0, rows: ['.....ddhhhhdd.....', '...dhHhhHhhHhhd...', '..dhHLhHhhLHhhhd..', '.dhhHhhhHhhhHhhhd.', '.dhHhhHhhhHhhHhhd.', '.dhhdhhdhhdhhdhhd.', '.dhd..........dhd.', '.dhd..........dhd.', '.dhhd........dhhd.', '..dd..........dd..'] },
+      right: { oy: 0, rows: ['....ddhhhhdd......', '..dhHhhHhhHhd.....', '.dhHLhHhhLHhhd....', '.dhhHhhhHhhhHhd...', '.dhHhhHhhhHhhHhhd.', '.dhhhhdhhdhhdhhd..', '.dhhhd............', '.dhhhd............', '.dhhd.............', '..dd..............'] },
+      up: { oy: 0, rows: ['.....ddhhhhdd.....', '...dhHhhHhhHhhd...', '..dhHLhHhhLHhhhd..', '.dhhHhhhHhhhHhhhd.', '.dhHhhHhhhHhhHhhd.', '.dhhhHhhHhhhHhhhd.', '.dhHhhhHhhHhhhHhd.', '.dhhhHhhhhhHhhhhd.', '..dhhhhHhhhhhhhd..', '...dddhhhhhhddd...'] },
+    },
+    8: {   // bob ngang cằm, mái lệch
+      down: { oy: 0, rows: ['......dddddd......', '....dhhHHhhhhd....', '...dhHHLHhhhhhd...', '..dhHLHhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhd..hd..', '..dh..........hd..', '..dh..........hd..', '..dh..........hd..', '..dhh........hhd..', '..ddd........ddd..'] },
+      right: { oy: 0, rows: ['.....dddddd.......', '...dhhHHhhhhd.....', '..dhHHLHhhhhhd....', '.dhHLHhhhhhhhhd...', '.dhhhhhhhhhhhhhd..', '.dhhhhhhhhhhdd....', '.dhhhhhd..........', '.dhhhhhd..........', '.dhhhhhd..........', '.dhhhhd...........', '..dddd............'] },
+      up: { oy: 0, rows: ['......dddddd......', '....dhhHHhhhhd....', '...dhHHLHhhhhhd...', '..dhHLHhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dhhhhhhhhhhhhd..', '..dddddddddddddd..'] },
+    },
+    9: {   // húi cua
+      down: { oy: 0, rows: ['..................', '.....dhhhhhhd.....', '....dhHhHhhhhd....', '....dhhhhhhhhd....', '....ddhhhhhhdd....', '....d........d....'] },
+      right: { oy: 0, rows: ['..................', '.....dhhhhhd......', '....dhHhHhhhhd....', '....dhhhhhhhhhd...', '....dhhhhhhhd.....', '....dhd...........'] },
+      up: { oy: 0, rows: ['..................', '.....dhhhhhhd.....', '....dhHhHhhhhd....', '....dhhhhhhhhd....', '....dhhhhhhhhd....', '....dhhhhhhhhd....', '....dhhhhhhhhd....', '.....dddddddd.....'] },
+    },
     3: {   // ngắn rẽ ngôi
       down: { oy: 0, rows: ['......dddddd......', '....ddhhHHhhdd....', '...dhhHHLHhhhhd...', '..dhhHLHhhhhhhhd..', '..dhhhhhhhhhhhhd..',
         '..dd.dhhhhhhhhdd..', '..d............d..'] },
@@ -738,6 +770,36 @@ const CHAR_TPL = {
       right: ['....uTtuxxxutu....', '....uTtUwwwUtu....', '....uTtUqqqUtu....', '....uTtUwwwUtu....', '....uTtUqqqUtu....', '....uTtUwwwUuu....', '....uTtUqqqUtu....', '....UuuuWWWuuU....'],
       up: ['....Ttuuuuuutu....', '....Tttttttttu....', '....Tttttttttu....', '....Ttttuttttu....', '....Ttttuttttu....', '....Ttttuttttu....', '....Ttttuttttu....', '....UuuuuuuuuU....'],
     },
+    tshirt: {  // áo thun, hình cây thông nhỏ trước ngực, tay ngắn
+      down: ['....Ttuxxxxutu....', '....Tttttttttu....', '....TtttyRtttu....', '....TttyRRrttu....', '....Ttttyrtttu....', '....Tttttttttu....', '....Tttttttttu....', '....UuuuuuuuuU....'],
+      right: ['....uTttxxxutu....', '....uTtttttttu....', '....uTtttyRttu....', '....uTttyRRrtu....', '....uTtttyrttu....', '....uTtttttttu....', '....uTtttttttu....', '....UuuuuuuuuU....'],
+      up: ['....Ttuuuuuutu....', '....Tttttttttu....', '....Tttttttttu....', '....Tttttttttu....', '....Tttttttttu....', '....Tttttttttu....', '....Tttttttttu....', '....UuuuuuuuuU....'],
+    },
+    puffer: {  // áo phao chần bông, cổ cao, khoá kéo
+      down: ['....TtTTTTTTtu....', '....TTTTcTTTTu....', '....Ttttcttttu....', '....uuuucuuuuu....', '....TTTTcTTTTu....', '....Ttttcttttu....', '....uuuucuuuuu....', '....UuuuuuuuuU....'],
+      right: ['....uTtTTTTTtu....', '....uTTTTTcTTu....', '....uTttttcttu....', '....uuuuuucuuu....', '....uTTTTTcTTu....', '....uTttttcttu....', '....uuuuuucuuu....', '....UuuuuuuuuU....'],
+      up: ['....TtTTTTTTtu....', '....TTTTTTTTTu....', '....Tttttttttu....', '....uuuuuuuuuu....', '....TTTTTTTTTu....', '....Tttttttttu....', '....uuuuuuuuuu....', '....UuuuuuuuuU....'],
+    },
+    shirt: {   // sơ mi trắng, gile, cà vạt
+      down: ['....Ttwwxxwwtu....', '....Ttwwrrwwtu....', '....Tttwrrwttu....', '....TtttrytCtu....', '....TtttrytCtu....', '....TtttyttCtu....', '....Tuuttttuuu....', '....UuuuuuuuuU....'],
+      right: ['....uTtwxxwwtu....', '....uTtwwrwwtu....', '....uTttwrwttu....', '....uTtttrtCtu....', '....uTtttytCtu....', '....uTtttttCtu....', '....uTtuuuuttu....', '....UuuuuuuuuU....'],
+      up: ['....Ttwwwwwwtu....', '....Tttttttttu....', '....Tttttttttu....', '....Ttttuttttu....', '....Ttttuttttu....', '....TtuUUUUutu....', '....Ttttuttttu....', '....UuuuuuuuuU....'],
+    },
+    turtle: {  // áo len cổ lọ, vặn thừng
+      down: ['....TtTuTuTutu....', '....Tttuuuuttu....', '....TttuTTuttu....', '....TttTuuTttu....', '....TttuTTuttu....', '....TttTuuTttu....', '....TttuTTuttu....', '....UuUuUuUuUu....'],
+      right: ['....uTtTuTuTtu....', '....uTttuuuttu....', '....uTttuTTutu....', '....uTttTuuTtu....', '....uTttuTTutu....', '....uTttTuuTtu....', '....uTttuTTutu....', '....UuUuUuUuUu....'],
+      up: ['....TtTuTuTutu....', '....Tttuuuuttu....', '....Tttttttttu....', '....Tttttttttu....', '....Tttttttttu....', '....Tttttttttu....', '....Tttttttttu....', '....UuUuUuUuUu....'],
+    },
+    dress: {   // váy liền: cổ sen, nơ, đai eo (chân váy vẽ bằng code)
+      down: ['....Ttuxxxxutu....', '....Ttwwwwwwtu....', '....TttRrrRttu....', '....Tttttttttu....', '.....Tttttttu.....', '....rrrrrrrrrr....', '....Tttttttttu....', '....Ttutttuttu....'],
+      right: ['....uTttxxxutu....', '....uTtwwwwwtu....', '....uTtttRrttu....', '....uTtttttttu....', '.....uTttttttu....', '....urrrrrrrru....', '....uTtttttttu....', '....uTtuttuttu....'],
+      up: ['....Ttuuuuuutu....', '....Tttttttttu....', '....Tttttttttu....', '....Tttttttttu....', '.....Tttttttu.....', '....rrrrrrrrrr....', '....Tttttttttu....', '....Ttutttuttu....'],
+    },
+    overall: { // quần yếm (màu quần) ngoài áo
+      down: ['....Ttuxxxxutu....', '....Ttottttotu....', '....Ttottttotu....', '....TtCooooCtu....', '....TtoOOOOotu....', '....TtoOooOotu....', '....OooooooooQ....', '....OooooooooQ....'],
+      right: ['....uTttxxxutu....', '....uTtotttotu....', '....uTtotttotu....', '....uTtCoooCtu....', '....uTtoOOOotu....', '....uTtoOoOotu....', '....OooooooooQ....', '....OooooooooQ....'],
+      up: ['....Ttuuuuuutu....', '....Ttottttotu....', '....Tttottottu....', '....Ttttoottu.....', '....Tttottottu....', '....Ttottttotu....', '....OooooooooQ....', '....OooooooooQ....'],
+    },
     cardigan: { // người lớn tuổi: cổ sơ mi trắng, hàng cúc, túi
       down: ['....Ttwxxxxwtu....', '....Tttwwwwttu....', '....Ttttwwtttu....', '....TtttCutttu....', '....Tttttutttu....', '....TuutCtuutu....', '....Tttttutttu....', '....UuuuuuuuuU....'],
       right: ['....uTttxxwttu....', '....uTttwwwttu....', '....uTtttwtttu....', '....uTttttCttu....', '....uTtttttttu....', '....uTttttCttu....', '....uTtuuuuttu....', '....UuuuuuuuuU....'],
@@ -751,7 +813,8 @@ const CHAR_TPL = {
   },
 };
 
-function lookKey(l) { return [l.kind, l.skin, l.hair, l.hairStyle, l.top, l.bottom, l.vest || '', l.veil || '', l.pray ? 1 : 0, l.hat ? 1 : 0, l.bag ? 1 : 0, l.outfit | 0, l.glasses ? 1 : 0].join('|'); }
+const LOOK_KEYS = ['kind', 'skin', 'hair', 'hairStyle', 'top', 'bottom', 'vest', 'veil', 'pray', 'hat', 'bag', 'outfit', 'glasses', 'eyes', 'eyeC', 'mouth', 'mark', 'beard', 'pants', 'shoe', 'shoeC', 'cap', 'capC', 'scarf', 'scarfC', 'acc'];
+function lookKey(l) { return LOOK_KEYS.map(k => { const v = l[k]; return v === undefined || v === null || v === false || v === 0 ? '' : v === true ? 1 : v; }).join('|'); }
 
 function getSprite(look, dir, frame, pose) {
   const key = lookKey(look) + '|' + dir + frame + pose;
@@ -759,7 +822,7 @@ function getSprite(look, dir, frame, pose) {
   c = document.createElement('canvas'); c.width = SPRITE_W; c.height = SPRITE_H;
   const g = c.getContext('2d');
   if (dir === 'left') { g.translate(SPRITE_W, 0); g.scale(-1, 1); g.drawImage(getSprite(look, 'right', frame, pose), 0, 0); }
-  else { paintChar(g, look, dir, frame, pose); outlineCanvas(c, .14); }
+  else { g.translate(0, SPRITE_TOP); paintChar(g, look, dir, frame, pose); g.setTransform(1, 0, 0, 1, 0, 0); outlineCanvas(c, .14); }
   spriteCache.set(key, c); return c;
 }
 
@@ -788,14 +851,22 @@ function paintChar(g, L, dir, f, pose) {
 
   const robeC = k === 'priest' ? '#f4f0e6' : k === 'nun' ? '#ece8df' : k === 'server' ? '#a3262c' : k === 'choir' ? (L.top || '#3a5aa0') : k === 'santa' ? '#c8352e' : k === 'angel' ? '#f7f3ea' : null;
   const robe = !!robeC, aodai = k === 'aodai', old = k === 'old';
-  const outfit = aodai ? 'aodai' : old ? 'cardigan' : OUTFITS[(L.outfit | 0) % OUTFITS.length];
-  const S = R(L.skin), Hr = R(L.hair), B = R(aodai ? '#f4f0e6' : (L.bottom || '#2b2b33')), Sh = R(SHOE), Tp = R(robeC || L.top || '#5c8fd6');
+  const outfit = aodai ? 'aodai' : old && L.outfit === undefined ? 'cardigan' : OUTFITS[(L.outfit | 0) % OUTFITS.length];
+  const S = R(L.skin), Hr = R(L.hair), B = R(aodai ? '#f4f0e6' : (L.bottom || '#2b2b33')), Sh = R(L.shoeC || SHOE), Tp = R(robeC || L.top || '#5c8fd6');
+  const pst = robe || aodai ? 0 : outfit === 'dress' ? 3 : (L.pants | 0) % 5;     // 0 quần dài, 1 jeans, 2 short, 3 váy ngắn, 4 váy dài
+  const shoeSt = robe ? 0 : (L.shoe | 0) % 4;                                   // 0 thể thao, 1 bốt, 2 giày da, 3 ủng lông
+  const SOLEC = shoeSt === 0 ? SOLE : shoeSt === 3 ? '#5a4a40' : Sh.d, SOLE2 = shoeSt === 0 ? '#bdb6aa' : shade(SOLEC, -.2);
+  const TG = R(L.bottom && pst === 2 ? shade(L.bottom, -.45) : '#3a3040');       // tất / quần tất
+  const skirtC = outfit === 'dress' ? Tp : B;
+  const legC = y => (pst === 2 && y >= HIP + 2) || (pst === 3 && y >= HIP + 2) ? TG : B;
+  const shortSleeve = outfit === 'tshirt';
+  const eyeJ = L.eyeC || '#6a4430', eyeI = mix(eyeJ, '#120a10', .62);
   const vested = k === 'priest' && L.vest && L.vest !== '#f7f3ea' && L.vest !== '#f4f0e6', V = vested ? R(L.vest) : null;
   const BAG = R('#2e2a36'), bag = L.bag && !robe;
   let ah = 0; const hs0 = (L.top || '') + (L.hair || ''); for (let i = 0; i < hs0.length; i++) ah = (ah * 7 + hs0.charCodeAt(i)) % 997;
-  let acc = ACCENTS[ah % ACCENTS.length]; if (acc === L.top) acc = ACCENTS[(ah + 1) % ACCENTS.length];
+  let acc = L.acc || ACCENTS[ah % ACCENTS.length]; if (!L.acc && acc === L.top) acc = ACCENTS[(ah + 1) % ACCENTS.length];
   const Ac = R(acc), dstr = shade(robeC || L.top || '#5c8fd6', -.62);
-  const slv = (vested || k === 'server') ? R('#f4f0e6') : Tp;
+  const slv = (vested || k === 'server' || outfit === 'shirt') ? R('#f4f0e6') : Tp;
 
   const tpl = (rows, ox, oy, map) => rows.forEach((r, yy) => { for (let xx = 0; xx < r.length; xx++) { const c = map[r[xx]]; if (c) P(c, xx + ox, oy + yy); } });
 
@@ -805,12 +876,23 @@ function paintChar(g, L, dir, f, pose) {
   function head() {
     const hy = HY;
     tpl(CHAR_TPL.FACE[D], 0, hy, faceMap);
+    if (!up) { eyesDraw(hy); mouthDraw(hy); markDraw(hy); }
     if ((blink || pray) && !up) {       // nhắm mắt: nét cong, khoé mi hất lên
       if (side) { P(S.b, 8, hy + 6, 4, 3); P(S.b, 13, hy + 6, 3, 3); P(EYE, 9, hy + 8, 3, 1); P(EYE, 8, hy + 7); P(EYE, 13, hy + 8, 2, 1); }
       else { P(S.b, 4, hy + 6, 4, 3); P(S.b, 10, hy + 6, 4, 3); P(EYE, 5, hy + 8, 3, 1); P(EYE, 4, hy + 7); P(EYE, 10, hy + 8, 3, 1); P(EYE, 13, hy + 7); }
     }
     if (old && !up) { P(S.s, side ? 9 : 4, hy + 9); if (!side) P(S.s, 13, hy + 9); }
-    if (L.glasses && !up) {
+    const gst = L.glasses === true ? 1 : (L.glasses | 0) % 4;
+    if (!up) beardDraw(hy);
+    if (gst === 3 && !up) {   // kính râm
+      const G = '#1a1418', Ls = '#22222e', Lh = '#6a7a9a';
+      if (side) { P(G, 8, hy + 6, 8, 1); P(Ls, 8, hy + 7, 5, 2); P(Ls, 13, hy + 7, 3, 2); P(Lh, 9, hy + 7); P(G, 5, hy + 7, 3, 1); }
+      else { P(G, 4, hy + 6, 10, 1); P(Ls, 4, hy + 7, 4, 2); P(Ls, 10, hy + 7, 4, 2); P(G, 8, hy + 7, 2, 1); P(Lh, 5, hy + 7); P(Lh, 11, hy + 7); }
+    } else if (gst === 2 && !up) {   // kính tròn
+      const G = '#1a1418';
+      if (side) { P(G, 9, hy + 6, 2, 1); P(G, 8, hy + 7, 1, 2); P(G, 11, hy + 7, 1, 2); P(G, 9, hy + 9, 2, 1); P(G, 12, hy + 7); P(G, 13, hy + 6, 2, 1); P(G, 13, hy + 9, 2, 1); P(G, 5, hy + 7, 3, 1); }
+      else { P(G, 5, hy + 6, 2, 1); P(G, 11, hy + 6, 2, 1); P(G, 4, hy + 7, 1, 2); P(G, 7, hy + 7, 1, 2); P(G, 10, hy + 7, 1, 2); P(G, 13, hy + 7, 1, 2); P(G, 5, hy + 9, 2, 1); P(G, 11, hy + 9, 2, 1); P(G, 8, hy + 7, 2, 1); }
+    } else if (gst === 1 && !up) {
       const G = '#1a1418', Gl = 'rgba(255,255,255,.5)';
       if (side) { P(G, 8, hy + 6, 5, 1); P(G, 8, hy + 7, 1, 2); P(G, 12, hy + 7, 1, 2); P(G, 8, hy + 9, 5, 1); P(G, 13, hy + 6, 3, 1); P(G, 15, hy + 7, 1, 2); P(G, 13, hy + 9, 3, 1); P(G, 5, hy + 7, 3, 1); }
       else { P(G, 4, hy + 6, 4, 1); P(G, 10, hy + 6, 4, 1); P(G, 4, hy + 7, 1, 2); P(G, 13, hy + 7, 1, 2); P(G, 8, hy + 7, 2, 1); P(G, 4, hy + 9, 4, 1); P(G, 10, hy + 9, 4, 1); P(G, 7, hy + 7, 1, 2); P(G, 10, hy + 7, 1, 2); }
@@ -818,8 +900,84 @@ function paintChar(g, L, dir, f, pose) {
     }
     if (k === 'nun') { const Vl = R(L.veil || '#4a5878'), t = CHAR_TPL.VEIL[D]; tpl(t.rows, 0, hy + t.oy, { v: Vl.b, V: Vl.h, u: Vl.s, c: '#f7f3ea' }); return; }
     if (k === 'santa' && !up) beard(hy);
-    const t = CHAR_TPL.HAIR[(L.hairStyle | 0) % 4][D];
+    const hs = (L.hairStyle | 0) % HAIR_STYLES, t = CHAR_TPL.HAIR[hs === 6 ? 5 : hs][D];
+    if (hs === 5 || hs === 6) hairTails(hy + lag, hs, true);
     tpl(t.rows, 0, hy + t.oy + lag, hairMap);
+    if (hs === 5 || hs === 6) hairTails(hy + lag, hs, false);
+  }
+  const EYE_PAT = [['kkkk', 'swii', 'swjj'], ['skkk', 'kiwi', 'sjjj'], ['skkk', 'kwii', 'ssss'], ['ssss', 'kkkk', 'swjj'], ['ssks', 'sksk', 'ssss']];
+  function eyesDraw(hy) {
+    if (!L.eyes && !L.eyeC) return;
+    const pat = EYE_PAT[(L.eyes | 0) % EYE_PAT.length], em = { k: EYE, w: '#fbf8f2', i: eyeI, j: eyeJ, s: S.b };
+    const put = (x0, rev, far) => pat.forEach((row, ry) => { const r = rev ? [...row].reverse().join('') : row; for (let i = 0; i < r.length; i++) { const x = x0 + i; if (far && (x > 15 || (x > 14 && r[i] !== 'k'))) continue; P(em[r[i]], x, hy + 6 + ry); } });
+    if (side) { put(8, false, false); put(13, true, true); } else { put(4, false, false); put(10, true, false); }
+  }
+  function mouthDraw(hy) {
+    const mo = (L.mouth | 0) % 5; if (!mo) return;
+    const M = mix(S.s, '#8a3040', .55), X = '#4a1a24', y = hy + 10;
+    if (side) { P(S.b, 10, y, 3, 1); if (mo === 1) { P(M, 11, y); P(M, 12, y - 1); } else if (mo === 2) { P(X, 11, y); P(M, 12, y); } else if (mo === 3) P(X, 11, y); else P(M, 10, y, 2, 1); return; }
+    P(S.b, 7, y, 4, 1);
+    if (mo === 1) { P(M, 8, y, 2, 1); P(M, 7, y - 1); P(M, 10, y - 1); }
+    else if (mo === 2) { P(M, 7, y); P(X, 8, y, 2, 1); P(M, 10, y); }
+    else if (mo === 3) P(X, 8, y);
+    else P(M, 7, y, 3, 1);
+  }
+  function markDraw(hy) {
+    const mk = (L.mark | 0) % 5, y = hy + 9; if (!mk) return;
+    if (mk === 1) { const b2 = mix(S.b, '#ff5a6a', .5); if (side) P(b2, 9, y, 2, 1); else { P(b2, 4, y, 2, 1); P(b2, 12, y, 2, 1); } }
+    else if (mk === 2) { const fr = mix(S.s, '#6a3a20', .45); if (side) { P(fr, 9, y); P(fr, 11, y); P(fr, 10, y - 1); } else { P(fr, 5, y); P(fr, 7, y); P(fr, 10, y); P(fr, 12, y); P(fr, 6, y - 1); P(fr, 11, y - 1); } }
+    else if (mk === 3) P('#3a2420', side ? 12 : 11, hy + 10);
+    else { const pl = '#ecc89a'; if (side) { P(pl, 12, y, 3, 1); P('#d4a878', 13, y); } else { P(pl, 7, y, 4, 1); P('#d4a878', 8, y, 2, 1); } }
+  }
+  function beardDraw(hy) {
+    const bd = (L.beard | 0) % 4; if (!bd || kid || k === 'santa' || k === 'nun') return;
+    const H = Hr, M = mix(S.s, '#8a3040', .55);
+    if (side) {
+      if (bd === 1) { P(H.s, 11, hy + 9, 3, 1); P(H.b, 11, hy + 9, 2, 1); }
+      else if (bd === 2) { P(H.s, 6, hy + 7, 1, 3); P(H.b, 6, hy + 10, 7, 1); P(H.s, 7, hy + 11, 5, 1); P(H.b, 11, hy + 9, 3, 1); P(M, 11, hy + 10); }
+      else { P(H.b, 11, hy + 10, 2, 1); P(H.s, 11, hy + 11, 2, 1); }
+    } else {
+      if (bd === 1) { P(H.b, 6, hy + 9, 6, 1); P(H.s, 6, hy + 9); P(H.s, 11, hy + 9); P(H.h, 7, hy + 9); }
+      else if (bd === 2) { P(H.s, 4, hy + 7, 1, 3); P(H.s, 13, hy + 7, 1, 3); P(H.b, 5, hy + 9, 8, 1); P(H.b, 5, hy + 10, 8, 1); P(H.s, 6, hy + 11, 6, 1); P(M, 8, hy + 10, 2, 1); P(H.h, 6, hy + 9); }
+      else { P(H.b, 8, hy + 10, 2, 1); P(H.s, 8, hy + 11, 2, 1); P(H.b, 7, hy + 9, 4, 1); }
+    }
+  }
+  function hairTails(hy, hs, behind) {   // đuôi ngựa (5) và hai bím (6), đung đưa theo bước
+    const sw = walk ? Math.round(Math.sin(ph * TAU)) : 0, tie = Ac;
+    const tail = (x0, y0, n, dx) => { for (let i = 0; i < n; i++) { const x = x0 + (i > 2 ? dx : 0) + (i > n - 3 ? dx : 0), w = i > n - 2 ? 1 : 2; P(Hr.b, x, y0 + i, w, 1); P(Hr.s, x + w - 1, y0 + i); if (i < 2) P(Hr.h, x, y0 + i); } };
+    if (hs === 5) {
+      if (side && behind) { tail(1, hy + 4, 7, -sw); P(tie.b, 2, hy + 3, 2, 1); P(tie.h, 2, hy + 3); }
+      else if (up && !behind) { tail(8, hy + 7, 8, sw); P(tie.b, 8, hy + 6, 2, 1); }
+    } else {
+      if (side && behind) { tail(1, hy + 4, 8, -sw); P(tie.b, 2, hy + 3, 2, 1); }
+      else if (!side && !behind) { tail(1, hy + 4, 9, -sw); tail(15, hy + 4, 9, sw); P(tie.b, 1, hy + 3, 2, 1); P(tie.b, 15, hy + 3, 2, 1); P(tie.h, 1, hy + 3); P(tie.h, 15, hy + 3); }
+    }
+  }
+  function capDraw(cap, hy) {
+    const C = R(L.capC || '#c8352e');
+    if (cap === 1) {   // mũ len có quả bông
+      const x0 = side ? 2 : 3, w = 12;
+      P(C.b, x0 + 1, hy - 2, w - 2, 1); P(C.b, x0, hy - 1, w, 4); P(C.h, x0 + 2, hy - 2, 4, 1); P(C.h, x0 + 1, hy - 1, 2, 2); P(C.s, x0 + w - 1, hy - 1, 1, 4);
+      for (let x = x0; x < x0 + w; x++) P(x & 1 ? C.s : C.b, x, hy + 3, 1, 2);
+      const px = side ? 5 : 7; P('#f4f0e6', px, hy - 4, 4, 2); P('#d8d0c4', px + 2, hy - 3, 2, 1); P('#ffffff', px, hy - 4);
+    } else if (cap === 2) {   // bịt tai
+      const band = '#3a3440';
+      if (side) { P(band, 5, hy - 1, 6, 1); P(band, 4, hy, 1, 5); P(C.b, 2, hy + 5, 4, 4); P(C.h, 2, hy + 5, 2, 1); P(C.s, 5, hy + 6, 1, 3); }
+      else { P(band, 4, hy - 1, 10, 1); P(band, 3, hy, 1, 5); P(band, 14, hy, 1, 5); P(C.b, 1, hy + 5, 3, 4); P(C.h, 1, hy + 5, 2, 1); P(C.s, 3, hy + 6, 1, 3); P(C.b, 14, hy + 5, 3, 4); P(C.h, 14, hy + 5); P(C.s, 16, hy + 6, 1, 3); }
+    } else if (cap === 3) {   // mũ lưỡi trai
+      if (side) { P(C.b, 2, hy - 1, 11, 4); P(C.h, 3, hy - 1, 5, 1); P(C.s, 2, hy + 1, 2, 2); P(C.s, 11, hy + 3, 6, 1); P(C.d, 12, hy + 4, 5, 1); P(C.d, 7, hy - 2, 2, 1); }
+      else if (up) { P(C.b, 3, hy - 1, 12, 5); P(C.h, 4, hy - 1, 5, 1); P(C.d, 7, hy + 3, 4, 1); P(C.d, 8, hy - 2, 2, 1); }
+      else { P(C.b, 3, hy - 1, 12, 4); P(C.h, 4, hy - 1, 5, 1); P(C.s, 13, hy, 1, 3); P(C.d, 8, hy - 2, 2, 1); P('#f4f0e6', 8, hy + 1, 2, 1); P(C.s, 2, hy + 3, 14, 1); P(C.d, 3, hy + 4, 12, 1); }
+    } else if (cap === 4) {   // bờm sừng tuần lộc
+      const A1 = '#8a5a32', A2 = '#b07a48', ant = (x, m) => { P(A1, x, hy - 4, 1, 4); P(A1, x - m, hy - 3); P(A2, x - 2 * m, hy - 4); P(A1, x + m, hy - 2); P(A2, x + 2 * m, hy - 3); P(A2, x, hy - 4); };
+      if (side) { ant(6, 1); ant(10, 1); P('#c8352e', 8, hy - 1, 2, 1); } else { ant(4, 1); ant(13, -1); P('#c8352e', 8, hy - 1, 2, 1); }
+    } else if (cap === 5) {   // mũ nồi
+      if (side) { P(C.b, 2, hy - 1, 11, 2); P(C.b, 3, hy - 2, 8, 1); P(C.h, 4, hy - 2, 4, 1); P(C.s, 2, hy + 1, 10, 1); P(C.d, 6, hy - 3); }
+      else { P(C.b, 2, hy - 1, 13, 2); P(C.b, 3, hy - 2, 10, 1); P(C.h, 4, hy - 2, 4, 1); P(C.s, 3, hy + 1, 12, 1); P(C.b, 12, hy + 1, 3, 1); P(C.d, 8, hy - 3); }
+    } else if (cap === 6) {   // nơ cài tóc
+      const bx = side ? 3 : 11;
+      P(C.b, bx, hy - 1, 2, 3); P(C.b, bx + 3, hy - 1, 2, 3); P(C.h, bx, hy - 1); P(C.h, bx + 3, hy - 1); P(C.d, bx + 2, hy, 1, 1); P(C.s, bx + 1, hy + 1); P(C.s, bx + 4, hy + 1);
+    }
   }
   function beard(hy) {
     const W = '#f4f0e6', Ws = '#d8d0c4', Wd = '#b8b0a4';
@@ -832,25 +990,36 @@ function paintChar(g, L, dir, f, pose) {
     else { P(Rd.b, 4, hy - 1, 10, 4); P(Rd.h, 5, hy - 1, 4, 1); P(Rd.s, 12, hy, 2, 3); P(Rd.b, 12, hy - 2, 3, 2); P(Rd.s, 14, hy - 2 + sw, 2, 2); P(W, 15, hy - 3 + sw, 2, 2); P(W, 2, hy + 3, 14, 2); P(Ws, 2, hy + 4, 14, 1); P(W, 3, hy + 3, 2, 1); }
   }
   function headgear() {
-    if (k === 'santa' || (L.hat && k !== 'priest' && k !== 'nun' && k !== 'angel')) santaHat(HY + lag);
+    const cap = (L.cap | 0) % 8, canHat = k !== 'priest' && k !== 'nun' && k !== 'angel';
+    if (k === 'santa' || (canHat && (L.hat || cap === 7))) santaHat(HY + lag);
+    else if (canHat && cap) capDraw(cap, HY + lag);
     if (k === 'angel') { const Gd = R(GOLD), hy = HY - 3 + lag; P(Gd.b, 5, hy, 8, 1); P(Gd.h, 6, hy, 3, 1); P(Gd.s, 4, hy + 1); P(Gd.s, 13, hy + 1); P(Gd.b, 5, hy + 2, 8, 1); P('rgba(255,240,170,.55)', 6, hy + 1, 6, 1); }
   }
 
   /* ---------- chân ---------- */
   function shoeFront(x, y, toe) {
-    P(Sh.b, x, y, 4, 1); if (up) P(Sh.h, x + 1, y, 2, 1); else { P(SOLE, x + toe, y); P(Sh.h, x + (toe ? 0 : 3), y); }
-    P(SOLE, x, y + 1, 4, 1); P('#bdb6aa', x + (toe ? 3 : 0), y + 1);
+    if (shoeSt === 1 || shoeSt === 3) { P(Sh.b, x, y - 2, 4, 2); P(Sh.h, x + (toe ? 0 : 1), y - 2, 1, 2); if (shoeSt === 3) { P('#f4f0e6', x, y - 2, 4, 1); P('#d8d0c4', x + 2, y - 2, 2, 1); } }
+    P(Sh.b, x, y, 4, 1);
+    if (up) P(Sh.h, x + 1, y, 2, 1);
+    else if (shoeSt === 0) { P(SOLE, x + toe, y); P(Sh.h, x + (toe ? 0 : 3), y); }
+    else P(Sh.h, x + toe, y, shoeSt === 2 ? 2 : 1, 1);
+    P(SOLEC, x, y + 1, 4, 1); P(SOLE2, x + (toe ? 3 : 0), y + 1);
   }
   function legFront(x, Lg, left, relax) {
     const zs = up ? -Lg.z : Lg.z, lift = Math.round(Lg.lift * LIFT), top = 26 + Math.min(0, Math.round(zs)) - lift;
     const kneeY = HIP + Math.max(1, ((top - HIP) >> 1) - 1);
     for (let y = HIP; y < top; y++) {
       const shin = y > kneeY && (lift > 0 || relax), xx = x + (shin && lift > 1 ? (left ? 1 : -1) : 0);   // cẳng chân co vào khi nhấc
-      P(B.b, xx, y, 4, 1); P(left ? B.h : B.b, xx, y); P(B.s, xx + 3, y);
+      const c = legC(y);
+      P(c.b, xx, y, 4, 1); P(left ? c.h : c.b, xx, y); P(c.s, xx + 3, y);
+      if (pst === 1 && y < top - 2) P(B.h, xx + (left ? 2 : 1), y);   // đường chỉ jeans
     }
-    if (lift > 0 || relax) { P(B.h, x + 1, kneeY, 2, 1); P(B.s, x + (left ? 3 : 0), kneeY + 1); }   // gối nhô ra
-    else if (top - HIP > 2) P(B.s, x + (left ? 1 : 2), HIP + 2, 1, 1);
-    P(B.s, x + (lift > 1 ? (left ? 1 : -1) : 0), top - 1, 4, 1);
+    const KC = legC(kneeY);
+    if (lift > 0 || relax) { P(KC.h, x + 1, kneeY, 2, 1); P(KC.s, x + (left ? 3 : 0), kneeY + 1); }   // gối nhô ra
+    else if (top - HIP > 2) P(KC.s, x + (left ? 1 : 2), HIP + 2, 1, 1);
+    const cx = x + (lift > 1 ? (left ? 1 : -1) : 0);
+    if (pst === 1) { P(B.h, cx, top - 1, 4, 1); P(B.s, cx, top - 2, 4, 1); } else P(legC(top - 1).s, cx, top - 1, 4, 1);
+    if (pst === 2) P(B.s, x, HIP + 1, 4, 1);
     shoeFront(x + (lift > 1 ? (left ? 1 : -1) : 0) + (relax ? (left ? -1 : 1) * 0 : 0), top, left ? 1 : 2);
   }
   function legsFront() {
@@ -862,7 +1031,8 @@ function paintChar(g, L, dir, f, pose) {
     P(B.d, 8, HIP, 2, 1);
   }
   function shoeSide(fx, top, near, mode) {
-    const sb = near ? Sh.b : Sh.s, sh = near ? Sh.h : Sh.b, so = near ? SOLE : '#bdb6aa';
+    const sb = near ? Sh.b : Sh.s, sh = near ? Sh.h : Sh.b, so = near ? SOLEC : SOLE2, SOLE = shoeSt === 0 ? '#ece8e0' : sh;
+    if ((shoeSt === 1 || shoeSt === 3) && mode !== 'heel') { P(sb, fx, top - 2, 3, 2); P(sh, fx + 1, top - 2, 1, 2); if (shoeSt === 3) P(near ? '#f4f0e6' : '#d8d0c4', fx, top - 2, 3, 1); }
     if (mode === 'heel') { P(sb, fx + 1, top - 1, 2, 1); P(sb, fx + 2, top, 3, 1); P(SOLE, fx + 5, top); P(so, fx + 3, top + 1, 3, 1); P(sh, fx + 2, top - 1); }      // nhón gót sắp nhấc chân
     else if (mode === 'toe') { P(sb, fx, top, 3, 1); P(sb, fx + 3, top - 1, 2, 1); P(SOLE, fx + 5, top - 1); P(so, fx, top + 1, 3, 1); P(so, fx + 3, top, 2, 1); P(sh, fx + 1, top); }   // gót chạm đất, mũi hếch
     else { P(sb, fx, top, 4, 1); P(sh, fx + 1, top); P(SOLE, fx + 4, top); P(so, fx, top + 1, 5, 1); }
@@ -874,16 +1044,28 @@ function paintChar(g, L, dir, f, pose) {
     const kx = (hx + fx) / 2 + (Lg.lift > .2 ? 1.2 + Lg.lift * (run ? 1.6 : 1) : mode === 'heel' ? .9 : 0);
     for (let i = 0; i < n; i++) {
       const t = n > 1 ? i / (n - 1) : 0, x = Math.round(t < .5 ? hx + (kx - hx) * t * 2 : kx + (fx - kx) * (t - .5) * 2);
-      P(c.b, x, HIP + i, 3, 1); if (near) { P(mix(B.d, '#140e18', .6), x - 1, HIP + i); P(c.h, x + 1, HIP + i); } else P(c.h, x, HIP + i); P(c.s, x + 2, HIP + i);
+      const L0 = legC(HIP + i), cc = near ? L0 : { h: L0.b, b: L0.s, s: L0.d };
+      P(cc.b, x, HIP + i, 3, 1); if (near) { P(mix(L0.d, '#140e18', .6), x - 1, HIP + i); P(cc.h, x + 1, HIP + i); } else P(cc.h, x, HIP + i); P(cc.s, x + 2, HIP + i);
     }
-    if (n > 1) P(c.s, Math.round(fx), top - 1, 3, 1);
+    if (n > 1) { const L1 = legC(top - 1); P(pst === 1 ? B.h : (near ? L1.s : L1.d), Math.round(fx), top - 1, 3, 1); }
     shoeSide(fx, top, near, mode);
+  }
+  function skirt() {
+    if (pst !== 3 && pst !== 4) return;
+    const Cc = skirtC, long = pst === 4, bot = long ? 24 : HIP + (low ? 1 : 2), sw = walk ? Math.round(Math.sin(ph * TAU)) : 0;
+    for (let y = HIP; y <= bot; y++) {
+      const t = (y - HIP) / Math.max(1, bot - HIP), wd = low ? 0 : Math.round(t * (long ? 2 : 1.4));
+      if (side) { const x0 = 4 - wd, x1 = 11 + wd + (long && t > .5 ? sw : 0); P(Cc.b, x0, y, x1 - x0 + 1, 1); P(Cc.s, x0, y); P(Cc.h, x0 + 1, y); P(Cc.s, x1, y); }
+      else { const x0 = 4 - wd, x1 = 13 + wd, s2 = long && t > .5 ? sw : 0; P(Cc.b, x0 + s2, y, x1 - x0 + 1, 1); P(Cc.h, x0 + s2, y); P(Cc.s, x1 + s2, y); if (y > HIP) for (let x = 6; x <= 11; x += 2) P(Cc.s, x + s2, y); }
+    }
+    if (side) P(Cc.d, 4, bot, 8, 1); else P(Cc.d, 4, bot, 10, 1);
   }
   function legsSide() {
     if (idleStand) { legSide({ z: -.6, lift: 0 }, false); legSide({ z: .45, lift: 0 }, true); return; }   // đứng chân trước chân sau
     legSide(LB, false); legSide(LA, true);
   }
   function lowerFront() {
+    const B = pst >= 3 ? skirtC : legC(HIP);
     if (sit) {
       P(B.b, 4, HIP, 10, 2); P(B.h, 4, HIP, 10, 1); P(B.s, 8, HIP, 2, 2); P(B.s, 13, HIP, 1, 2);
       if (!up) { shoeFront(4, Math.min(26, HIP + 2), 1); shoeFront(10, Math.min(26, HIP + 2), 2); }
@@ -893,6 +1075,7 @@ function paintChar(g, L, dir, f, pose) {
     }
   }
   function lowerSide() {
+    const B = pst >= 3 ? skirtC : legC(HIP);
     if (sit) { P(B.b, 6, HIP, 7, 2); P(B.h, 6, HIP, 7, 1); P(B.s, 11, HIP + 2, 3, Math.max(0, 26 - HIP - 2)); P(Sh.b, 11, 26, 4, 1); P(SOLE, 15, 26); P(SOLE, 11, 27, 5, 1); }
     else if (kneel) { P(B.b, 6, HIP, 3, 2); P(B.h, 6, HIP, 1, 2); P(B.b, 3, HIP + 2, 6, 1); P(B.s, 3, HIP + 3, 6, 1); P(Sh.b, 1, HIP + 2, 2, 1); P(SOLE, 0, HIP + 2, 1, 2); P(Sh.s, 1, HIP + 3, 2, 1); }
   }
@@ -917,7 +1100,7 @@ function paintChar(g, L, dir, f, pose) {
   }
 
   /* ---------- thân ---------- */
-  const torsoMap = { t: Tp.b, T: Tp.h, u: Tp.s, U: Tp.d, c: dstr, C: mix(dstr, '#e8e4dc', .55), w: '#f4f0e6', W: '#cfc8bc', r: Ac.b, R: Ac.h, y: Ac.s, q: '#3b3f5c', x: S.s, X: S.d, g: GOLD };
+  const torsoMap = { t: Tp.b, T: Tp.h, u: Tp.s, U: Tp.d, c: dstr, C: mix(dstr, '#e8e4dc', .55), w: '#f4f0e6', W: '#cfc8bc', r: Ac.b, R: Ac.h, y: Ac.s, q: '#3b3f5c', x: S.s, X: S.d, g: GOLD, o: B.b, O: B.h, Q: B.s };
   function torso() {
     if (robe) { robeDetails(); return; }
     const rowsT = CHAR_TPL.TORSO[outfit][D];
@@ -964,6 +1147,16 @@ function paintChar(g, L, dir, f, pose) {
     else if (up) { P(Gd.b, 8, TY + 1, 2, bot - TY); P(Gd.b, 6, TY + 3, 6, 1); P(Gd.h, 8, TY + 1, 1, bot - TY); }
     else P(Gd.b, 11, TY + 1, 1, bot - TY);
   }
+  function scarfDraw(behind) {
+    if (!L.scarf || robe || outfit === 'coat') return;
+    const C = R(L.scarfC || acc), y = TY + breath, fl = walk ? ((f >> 1) & 1) : 0;
+    if (side) {
+      if (behind) { P(C.b, 3 - fl, y + 1 + lag, 2, 4); P(C.s, 2 - fl, y + 3 + lag, 2, 3); P(C.d, 2 - fl, y + 5 + lag, 2, 1); return; }
+      P(C.b, 5, y, 8, 2); P(C.h, 6, y, 5, 1); P(C.s, 5, y + 1); P(C.s, 12, y + 1);
+    } else if (behind) return;
+    else if (down) { P(C.b, 5, y, 8, 2); P(C.h, 6, y, 6, 1); P(C.s, 5, y + 1, 8, 1); P(C.b, 9, y + 2, 2, 4 + lag); P(C.s, 10, y + 2, 1, 4 + lag); P(C.d, 9, y + 6 + lag, 2, 1); P(C.h, 9, y + 2); }
+    else { P(C.b, 5, y, 8, 2); P(C.h, 5, y, 8, 1); P(C.b, 6, y + 2, 2, 3 + lag); P(C.s, 7, y + 2, 1, 3 + lag); P(C.d, 6, y + 5 + lag, 2, 1); }
+  }
   function bagBehind() {
     if (!bag) return;
     const y = TY + lag;
@@ -988,9 +1181,10 @@ function paintChar(g, L, dir, f, pose) {
     const sh = run ? (dz > 0 ? 2 : -1) * dir : dz > 0 ? dir : dz < 0 ? -dir : out ? -dir : 0;
     const bend = Math.max(1, len >> 1);
     P(slv.b, left ? 3 : 14, y0, 1, 1);
-    for (let i = 1; i < len; i++) { const xx = x + (i > bend ? sh : 0); P(slv.b, xx, y0 + i, 2, 1); P(left ? slv.h : slv.s, left ? xx : xx + 1, y0 + i); }
+    for (let i = 1; i < len; i++) { const xx = x + (i > bend ? sh : 0), cc = shortSleeve && i > 2 ? S : slv; P(cc.b, xx, y0 + i, 2, 1); P(left ? cc.h : cc.s, left ? xx : xx + 1, y0 + i); }
+    if (shortSleeve) P(Tp.s, x, y0 + 2, 2, 1);
     const hx = x + sh;
-    P(robe ? slv.s : Tp.d, hx, y0 + len, 2, 1);
+    P(shortSleeve ? S.b : robe ? slv.s : Tp.d, hx, y0 + len, 2, 1);
     if (robe && !kid) P(slv.b, left ? hx - 1 : hx + 2, y0 + len - 1, 1, 2);
     P(S.b, hx, y0 + len + 1, 2, 1); P(S.s, left ? hx : hx + 1, y0 + len + 2); P(S.h, left ? hx + 1 : hx, y0 + len + 1);
   }
@@ -1021,9 +1215,9 @@ function paintChar(g, L, dir, f, pose) {
     const zz = idleStand ? (near ? -.25 : .2) : z, sx = (near ? 7 : 9), sy = y0 + 1, th = zz * (run ? .95 : .62), be = run ? 1.4 : .18 + Math.max(0, zz) * .7, l1 = kid ? 2 : 3, l2 = kid ? 1.5 : 2.6;
     const ex = sx + Math.sin(th) * l1, ey = sy + Math.cos(th) * l1, hx = ex + Math.sin(th + be) * l2, hy = ey + Math.cos(th + be) * l2;
     P(c.b, sx, y0, 2, 1);
-    seg(sx, sy, ex, ey, c); seg(ex, ey, hx, hy, c);
+    seg(sx, sy, ex, ey, c); seg(ex, ey, hx, hy, shortSleeve ? sk : c);
     const cx = Math.round(hx), cy = Math.round(hy);
-    P(robe ? c.s : Tp.d, cx, cy, 2, 1);
+    P(shortSleeve ? sk.b : robe ? c.s : Tp.d, cx, cy, 2, 1);
     const tx = Math.round(hx + Math.sin(th + be) * 1.4), ty = Math.round(hy + Math.cos(th + be) * 1.4);
     P(sk.b, tx, ty, 2, 2); P(sk.s, tx + 1, ty + 1); P(sk.h, tx, ty);
     if (near && old && !low) { P(CANE, tx + 2, ty, 1, 28 - ty); P(CANE, tx + 1, ty); }
@@ -1043,14 +1237,15 @@ function paintChar(g, L, dir, f, pose) {
   if (side) {
     bagBehind();
     if (!robe && !pray && !sit) armSide(-LB.z, false);
-    base(); if (robe) robeBody(); else if (low) lowerSide(); else legsSide();
-    body(); torso(); chasuble(); bagFront();
+    body(); scarfDraw(true);
+    base(); if (robe) robeBody(); else if (low) lowerSide(); else { legsSide(); skirt(); }
+    body(); torso(); chasuble(); scarfDraw(false); bagFront();
     top(); head(); headgear();
     body(); armSide(-LA.z, true);
   } else {
     bagBehind();
-    base(); if (robe) robeBody(); else if (low) lowerFront(); else legsFront();
-    body(); torso();
+    base(); if (robe) robeBody(); else if (low) lowerFront(); else { legsFront(); skirt(); }
+    body(); torso(); scarfDraw(false);
     if (vested && down) { armsFront(); chasuble(); } else { chasuble(); armsFront(); }
     bagFront();
     top(); head(); headgear();
@@ -1137,7 +1332,10 @@ function randomLook(rng, kind) {
   const pick = a => a[(rng() * a.length) | 0];
   const female = rng() < .55;
   let k = kind || (female && rng() < .3 ? 'aodai' : 'normal');
-  return { kind: k, skin: pick(SKINS), hair: k === 'old' ? '#a0a0a8' : pick(HAIRS.slice(0, 4)), hairStyle: k === 'old' ? (female ? 2 : 3) : female ? (rng() < .6 ? 1 : 2) : (rng() < .25 ? 3 : 0), top: pick(TOPS), bottom: pick(BOTTOMS), bag: (k === 'normal' || k === 'kid') && rng() < .3, outfit: (rng() * OUTFITS.length) | 0, glasses: k !== 'kid' && rng() < .15 };
+  return { kind: k, skin: pick(SKINS), hair: k === 'old' ? '#a0a0a8' : pick(HAIRS.slice(0, 4)), hairStyle: k === 'old' ? (female ? 2 : rng() < .5 ? 3 : 9) : female ? pick([1, 1, 2, 5, 6, 7, 8]) : pick([0, 0, 3, 3, 4, 7, 9]), top: pick(TOPS), bottom: pick(BOTTOMS),
+    bag: (k === 'normal' || k === 'kid') && rng() < .3, outfit: k === 'old' && rng() < .6 ? 10 : female ? pick([0, 1, 2, 3, 4, 5, 7, 8, 9]) : pick([0, 1, 2, 3, 4, 5, 6, 7, 9]), glasses: k !== 'kid' && rng() < .18 ? 1 + ((rng() * 3) | 0) : 0,
+    eyes: (rng() * 5) | 0, eyeC: pick(EYE_COLORS.slice(0, 4)), mouth: (rng() * 5) | 0, mark: rng() < .3 ? 1 + ((rng() * 3) | 0) : 0, beard: !female && k !== 'kid' && rng() < .2 ? 1 + ((rng() * 3) | 0) : 0,
+    pants: female && rng() < .35 ? 3 + ((rng() * 2) | 0) : rng() < .3 ? 1 : 0, shoe: (rng() * 4) | 0, shoeC: pick(SHOE_COLORS), cap: rng() < .35 ? 1 + ((rng() * 6) | 0) : 0, capC: pick(ACC_COLORS), scarf: rng() < .3, scarfC: pick(ACC_COLORS) };
 }
 function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -1812,7 +2010,7 @@ Object.assign(DRAW, {
       g.fillStyle = c.b; g.fillRect(gx - 7, gy + 4, 15, 14); g.fillStyle = c.h; g.fillRect(gx - 7, gy + 4, 15, 2);
       g.fillStyle = '#f4f8fc'; g.fillRect(gx - 8, gy + 2, 17, 2);
       g.fillStyle = night ? '#ffe9a8' : '#cfe6f2'; g.fillRect(gx - 6, gy + 7, 13, 7);
-      if (rd) { const spr = getSprite(rd.look, 'down', 0, 'sit'); g.save(); g.beginPath(); g.rect(gx - 6, gy + 7, 13, 7); g.clip(); g.drawImage(spr, gx - (spr.width >> 1), gy - 3); g.restore(); }
+      if (rd) { const spr = getSprite(rd.look, 'down', 0, 'sit'); g.save(); g.beginPath(); g.rect(gx - 6, gy + 7, 13, 7); g.clip(); g.drawImage(spr, gx - (spr.width >> 1), gy - 3 - SPRITE_TOP); g.restore(); }
       g.fillStyle = c.d; g.fillRect(gx - 7, gy + 14, 15, 4); g.fillStyle = c.h; g.fillRect(gx - 7, gy + 14, 15, 1);
     }
   },

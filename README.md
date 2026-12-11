@@ -4,7 +4,15 @@
 
 Biển tên hiện khi lại gần các khu (nhà thờ, văn phòng, hang đá, sân khấu…), mũi tên vàng chỉ vật hoặc người đang tương tác được (E). Tuyết mỏng phủ trên cỏ, cây và mái các gian hàng.
 
-Đồ họa top-down, độ phân giải trong 400×225 phóng to kiểu pixel, font VT323. Nhân vật pixel kiểu chibi cỡ 18×28 (đầu to, tóc bồng nhiều lọn, mắt to có lòng trắng và mi đậm, viền tối; 4 kiểu áo: hoodie, áo dạ + khăn, áo len Noel, áo khoác + áo sọc; có thể đeo kính, ba lô). Animation đi bộ 8 khung (nhún người, tay vung, gối co, tóc và ba lô trễ nhịp), thở khi đứng/ngồi, chớp mắt, quỳ chắp tay; mọi chất liệu tô theo dải 4 tông với nguồn sáng trên-trái và viền màu. Mọi hình ảnh và âm thanh đều được vẽ và tổng hợp bằng code, không dùng file ảnh hay nhạc bên ngoài.
+Đồ họa top-down, độ phân giải trong 400×225 phóng to kiểu pixel, font VT323. Nhân vật pixel kiểu chibi cỡ 18×28 (đầu to, mắt to có lòng trắng và mi đậm, viền tối). Màn tạo nhân vật chia 6 thẻ, mỗi lựa chọn có ảnh nhỏ, nhân vật xem trước chuyển động được, xoay 4 hướng, có nút "Đi thử" và nút ngẫu nhiên:
+- Dáng: thường phục, áo dài, lớn tuổi, thiếu nhi; 8 màu da.
+- Tóc: 10 kiểu (bồng rối, dài mái bằng, búi, ngắn rẽ ngôi, dựng đứng, đuôi ngựa, hai bím, xoăn, bob, húi cua), 14 màu cùng ô chọn màu tự do.
+- Mặt: 5 kiểu mắt cùng màu mắt, 5 kiểu miệng, má hồng / tàn nhang / nốt ruồi / băng dán, 3 kiểu râu.
+- Áo: 11 kiểu (hoodie, áo dạ + khăn, áo len Noel, khoác + áo sọc, áo thun, áo phao, sơ mi + gile, cổ lọ, váy liền, quần yếm, cardigan); màu áo và màu phụ.
+- Quần & giày: quần dài, jeans, short + tất, váy ngắn, váy dài; giày thể thao, bốt, giày da, ủng lông; mỗi thứ chọn màu riêng.
+- Phụ kiện: 7 loại mũ (mũ len, bịt tai, lưỡi trai, sừng tuần lộc, mũ nồi, nơ, mũ Noel), 3 loại kính, khăn quàng, ba lô.
+
+Vào trong nhà thờ, nhân vật tự bỏ mũ (trừ nơ cài tóc và bịt tai). NPC cũng được phối ngẫu nhiên từ các lựa chọn trên. Animation đi bộ 8 khung (nhún người, tay vung, gối co, tóc và ba lô trễ nhịp), thở khi đứng/ngồi, chớp mắt, quỳ chắp tay; mọi chất liệu tô theo dải 4 tông với nguồn sáng trên-trái và viền màu. Mọi hình ảnh và âm thanh đều được vẽ và tổng hợp bằng code, không dùng file ảnh hay nhạc bên ngoài.
 
 ## Chạy game
 

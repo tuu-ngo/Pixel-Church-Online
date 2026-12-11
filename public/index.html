@@ -70,20 +70,18 @@
     <div class="panel box">
       <h1>✝ ĐI LỄ</h1>
       <div class="sub">Giáo Xứ Bình An · game nhà thờ pixel</div>
-      <div class="row"><canvas id="preview"></canvas>
-        <div class="col">
+      <div class="cc">
+        <div class="ccL">
+          <canvas id="preview"></canvas>
+          <div class="pvBtns"><button class="opt" id="pvL" title="Xoay trái">◀</button><button class="opt" id="pvWalk">Đi thử</button><button class="opt" id="pvR" title="Xoay phải">▶</button></div>
+          <button class="opt" id="pvRand">🎲 Ngẫu nhiên</button>
           <label>Tên thánh / tên gọi <input id="nameIn" maxlength="16" placeholder="VD: Phêrô Tài"></label>
-          <div class="opts" id="kindOpts"></div>
-          <div class="opts" id="hairOpts"></div>
-          <div class="opts" id="outfitOpts"></div>
-          <div class="opts" id="bagOpts"></div>
-          <div class="opts" id="glassOpts"></div>
+        </div>
+        <div class="ccR">
+          <div class="tabs" id="ccTabs"></div>
+          <div id="ccBody"></div>
         </div>
       </div>
-      <div class="swrow"><span>Da</span><div id="skinSw"></div></div>
-      <div class="swrow"><span>Tóc</span><div id="hairSw"></div></div>
-      <div class="swrow"><span>Áo</span><div id="topSw"></div></div>
-      <div class="swrow"><span>Quần</span><div id="botSw"></div></div>
       <div class="opts" id="modeOpts">
         <button class="opt" data-m="solo">Chơi một mình</button>
         <button class="opt" data-m="online">Chơi cùng giáo xứ (online)</button>

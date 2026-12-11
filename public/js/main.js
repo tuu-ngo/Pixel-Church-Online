@@ -1622,7 +1622,15 @@ Net.on('fallback', () => { toast('Không kết nối được máy chủ — chu
 const _seedC = new Map();
 function lookSeed(l) { const k = lookKey(l); let s = _seedC.get(k); if (s === undefined) { s = 0; for (let i = 0; i < k.length; i++) s = (s * 31 + k.charCodeAt(i)) % 9973; s = s / 9973 * 4.3; _seedC.set(k, s); } return s; }
 function inPew(x, y) { for (const s of seats) if (Math.abs(s.x - x) < 2 && Math.abs(s.y - y) < 2) return true; return false; }
+const _bare = new WeakMap();   // trong nhà thờ: bỏ mũ (giữ nơ cài tóc, bịt tai)
+function bareHead(l) {
+  const c = l.cap | 0; if (!l.hat && (!c || c === 2 || c === 6)) return l;
+  let b = _bare.get(l); if (!b || b._k !== lookKey(l)) { b = Object.assign({}, l, { hat: false, cap: 0 }); b._k = lookKey(l); _bare.set(l, b); }
+  return b;
+}
+const inNave = (x, y) => areaAt(x, y).id === "church";
 function drawChar(g, look, x, y, dir, pose, frame, moving, tool) {
+  if (look.kind !== 'santa' && inNave(x, y)) look = bareHead(look);
   let f = 0, ps = pose;
   if (moving) { ps = moving === 2 ? 'run' : 'walk'; f = (frame | 0) % 8; }
   else { const t = S.t + lookSeed(look); f = (pose !== 'kneel' && t % 4.3 < .13 ? 1 : 0) | (((t % 2) / .5) | 0) << 1; }   // bit 1 chớp mắt, bit 2–3 pha nhún khi đứng
@@ -1930,31 +1938,101 @@ function step(dt) {
 
 /* ------------------------------------------------------------------ màn hình bắt đầu (tạo nhân vật) */
 function setupStart() {
-  const look = P.look || { kind: 'normal', skin: SKINS[0], hair: HAIRS[2], hairStyle: 0, top: TOPS[3], bottom: BOTTOMS[0], bag: true, outfit: 0, glasses: false };
+  const look = P.look || { kind: 'normal', skin: SKINS[0], hair: HAIRS[2], hairStyle: 0, top: TOPS[3], bottom: BOTTOMS[0], bag: true, outfit: 0, glasses: 0 };
   $('nameIn').value = P.name || ''; $('roomIn').value = P.room || 'GIAOXU';
   let mode = P.mode || 'solo';
-  const pv = $('preview'), pg = pv.getContext('2d'); pv.width = SPRITE_W * 4; pv.height = SPRITE_H + 4; pg.imageSmoothingEnabled = false;
-  let spin = 0;
-  const draw = () => { pg.clearRect(0, 0, pv.width, pv.height); ['down', 'left', 'up', 'right'].forEach((d, i) => pg.drawImage(getSprite(look, d, 0, 'stand'), i * SPRITE_W, 2)); };
-  const swatches = (id, arr, key) => {
-    const box = $(id); box.innerHTML = '';
-    arr.forEach(c => { const b = document.createElement('button'); b.className = 'sw' + (look[key] === c ? ' on' : ''); b.style.background = c; b.onclick = () => { look[key] = c; swatches(id, arr, key); draw(); }; box.appendChild(b); });
+  /* --- nhân vật xem trước: chuyển động, xoay hướng, đi thử --- */
+  const pv = $('preview'), pg = pv.getContext('2d'); pv.width = 30; pv.height = 40; pg.imageSmoothingEnabled = false;
+  const DIRS = ['down', 'left', 'up', 'right']; let pvDir = 0, pvWalk = false;
+  const pvTick = now => {
+    if (S.started) return;
+    const t = now / 1000; let f, pose;
+    if (pvWalk) { pose = 'walk'; f = Math.floor(t / .09) % 8; } else { pose = 'stand'; f = (t % 4.3 < .13 ? 1 : 0) | (((t % 2) / .5) | 0) << 1; }
+    pg.clearRect(0, 0, 30, 40); pg.fillStyle = 'rgba(10,8,16,.35)'; pg.beginPath(); pg.ellipse(15, 36, 7, 2, 0, 0, 7); pg.fill();
+    pg.drawImage(getSprite(look, DIRS[pvDir], f, pose), 6, 36 - SPRITE_H + 1);
+    requestAnimationFrame(pvTick);
   };
-  const opts = (id, arr, key) => {
-    const box = $(id); box.innerHTML = '';
-    arr.forEach(([v, label]) => { const b = document.createElement('button'); b.className = 'opt' + (look[key] === v ? ' on' : ''); b.textContent = label; b.onclick = () => { look[key] = v; opts(id, arr, key); draw(); }; box.appendChild(b); });
-  };
-  opts('kindOpts', [['normal', 'Thường phục'], ['aodai', 'Áo dài'], ['old', 'Người lớn tuổi'], ['kid', 'Thiếu nhi']], 'kind');
-  opts('hairOpts', [[0, 'Tóc bồng'], [1, 'Tóc dài'], [2, 'Búi tóc'], [3, 'Tóc ngắn']], 'hairStyle');
-  if (look.bag === undefined) look.bag = false;
-  opts('bagOpts', [[false, 'Không ba lô'], [true, 'Đeo ba lô']], 'bag');
-  if (look.outfit === undefined) look.outfit = 0; if (look.glasses === undefined) look.glasses = false;
-  opts('outfitOpts', [[0, 'Hoodie'], [1, 'Áo dạ + khăn'], [2, 'Áo len Noel'], [3, 'Áo khoác + sọc']], 'outfit');
-  opts('glassOpts', [[false, 'Không kính'], [true, 'Đeo kính']], 'glasses');
-  swatches('skinSw', SKINS, 'skin'); swatches('hairSw', HAIRS, 'hair'); swatches('topSw', TOPS, 'top'); swatches('botSw', BOTTOMS, 'bottom');
+  requestAnimationFrame(pvTick);
+  $('pvL').onclick = () => { pvDir = (pvDir + 1) % 4; }; $('pvR').onclick = () => { pvDir = (pvDir + 3) % 4; };
+  $('pvWalk').onclick = () => { pvWalk = !pvWalk; $('pvWalk').classList.toggle('on', pvWalk); };
+  $('pvRand').onclick = () => { const r = randomLook(Math.random, look.kind === 'normal' || look.kind === 'kid' || look.kind === 'old' || look.kind === 'aodai' ? look.kind : 'normal'); for (const k in r) look[k] = r[k]; render(); };
+  /* --- các nhóm tuỳ chỉnh --- */
+  const N = (...a) => a.map((n, i) => [i, n]);
+  const SEC = [
+    { name: 'Dáng', items: [
+      { t: 'opts', label: 'Kiểu người', key: 'kind', list: [['normal', 'Thường phục'], ['aodai', 'Áo dài'], ['old', 'Lớn tuổi'], ['kid', 'Thiếu nhi']] },
+      { t: 'sw', label: 'Màu da', key: 'skin', list: SKINS.concat(['#fbe6d6', '#c89470', '#6e4430']) }] },
+    { name: 'Tóc', items: [
+      { t: 'th', label: 'Kiểu tóc', key: 'hairStyle', crop: 'head', list: N('Bồng rối', 'Dài mái bằng', 'Búi', 'Ngắn rẽ ngôi', 'Dựng đứng', 'Đuôi ngựa', 'Hai bím', 'Xoăn', 'Bob ngang cằm', 'Húi cua') },
+      { t: 'sw', label: 'Màu tóc', key: 'hair', list: HAIR_COLORS, custom: 1 }] },
+    { name: 'Mặt', items: [
+      { t: 'th', label: 'Đôi mắt', key: 'eyes', crop: 'face', list: N('Anime', 'Tròn long lanh', 'Sắc lạnh', 'Hiền', 'Cười híp') },
+      { t: 'sw', label: 'Màu mắt', key: 'eyeC', list: EYE_COLORS, custom: 1 },
+      { t: 'th', label: 'Miệng', key: 'mouth', crop: 'face', list: N('Mỉm', 'Cười', 'Cười toe', 'Ngạc nhiên', 'Nghiêm') },
+      { t: 'th', label: 'Điểm nhấn', key: 'mark', crop: 'face', list: N('Không', 'Má hồng', 'Tàn nhang', 'Nốt ruồi', 'Băng dán') },
+      { t: 'th', label: 'Râu', key: 'beard', crop: 'face', list: N('Không', 'Ria mép', 'Quai nón', 'Râu dê'), hide: () => look.kind === 'kid' }] },
+    { name: 'Áo', items: [
+      { t: 'th', label: 'Kiểu áo', key: 'outfit', crop: 'body', list: N('Hoodie', 'Áo dạ + khăn', 'Áo len Noel', 'Khoác + sọc', 'Áo thun', 'Áo phao', 'Sơ mi + gile', 'Cổ lọ', 'Váy liền', 'Quần yếm', 'Cardigan'), hide: () => look.kind === 'aodai' },
+      { t: 'sw', label: 'Màu áo', key: 'top', list: TOP_COLORS, custom: 1 },
+      { t: 'sw', label: 'Màu phụ (khăn, hoa văn, cà vạt, nơ, dây buộc tóc)', key: 'acc', list: ACC_COLORS, custom: 1 }] },
+    { name: 'Quần & giày', items: [
+      { t: 'th', label: 'Quần / váy', key: 'pants', crop: 'legs', list: N('Quần dài', 'Jeans', 'Short + tất', 'Váy ngắn', 'Váy dài'), hide: () => look.kind === 'aodai' || look.outfit === 8 },
+      { t: 'sw', label: 'Màu quần / váy', key: 'bottom', list: BOTTOM_COLORS, custom: 1, hide: () => look.kind === 'aodai' },
+      { t: 'th', label: 'Giày', key: 'shoe', crop: 'feet', list: N('Thể thao', 'Bốt', 'Giày da', 'Ủng lông') },
+      { t: 'sw', label: 'Màu giày', key: 'shoeC', list: SHOE_COLORS, custom: 1 }] },
+    { name: 'Phụ kiện', items: [
+      { t: 'th', label: 'Mũ', key: 'cap', crop: 'head', list: N('Không', 'Mũ len', 'Bịt tai', 'Lưỡi trai', 'Sừng tuần lộc', 'Mũ nồi', 'Nơ', 'Mũ Noel') },
+      { t: 'sw', label: 'Màu mũ', key: 'capC', list: ACC_COLORS, custom: 1 },
+      { t: 'th', label: 'Kính', key: 'glasses', crop: 'face', list: N('Không', 'Gọng vuông', 'Gọng tròn', 'Kính râm') },
+      { t: 'opts', label: 'Khăn quàng', key: 'scarf', list: [[false, 'Không'], [true, 'Quàng khăn']] },
+      { t: 'sw', label: 'Màu khăn', key: 'scarfC', list: ACC_COLORS, custom: 1 },
+      { t: 'opts', label: 'Ba lô', key: 'bag', list: [[false, 'Không'], [true, 'Đeo ba lô']] }] },
+  ];
+  // vùng cắt ảnh nhỏ (toạ độ trong sprite, đã gồm SPRITE_TOP)
+  const CROP = { head: [0, 0, 18, 17], face: [2, 7, 14, 10], body: [0, 14, 18, 15], legs: [1, 21, 16, 10], feet: [1, 24, 16, 7] };
+  let tab = 0;
+  const same = (a, b) => (a === b) || (!a && !b);
+  function thumb(item, v) {
+    const lk = Object.assign({}, look, { [item.key]: v }); if (item.key === 'cap') lk.hat = false;
+    const spr = getSprite(lk, 'down', 0, 'stand'), [x, y0, w, h] = CROP[item.crop], y = y0 + (look.kind === 'kid' && item.crop !== 'legs' && item.crop !== 'feet' ? (item.crop === 'body' ? 4 : 5) : 0);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g2 = c.getContext('2d'); g2.drawImage(spr, x, y, w, h, 0, 0, w, h); return c;
+  }
+  function render() {
+    const tabs = $('ccTabs'); tabs.innerHTML = '';
+    SEC.forEach((sec, i) => { const b = document.createElement('button'); b.className = 'tab' + (i === tab ? ' on' : ''); b.textContent = sec.name; b.onclick = () => { tab = i; render(); }; tabs.appendChild(b); });
+    const body = $('ccBody'); body.innerHTML = '';
+    for (const it of SEC[tab].items) {
+      if (it.hide && it.hide()) continue;
+      const grp = document.createElement('div'); grp.className = 'grp';
+      grp.innerHTML = '<div class="gl">' + it.label + '</div>';
+      const box = document.createElement('div');
+      if (it.t === 'th') {
+        box.className = 'thumbs';
+        for (const [v, name] of it.list) {
+          const b = document.createElement('button'); b.className = 'th' + (same(look[it.key], v) ? ' on' : ''); b.title = name;
+          b.appendChild(thumb(it, v)); const sp = document.createElement('span'); sp.textContent = name; b.appendChild(sp);
+          b.onclick = () => { look[it.key] = v; if (it.key === 'cap') look.hat = false; render(); }; box.appendChild(b);
+        }
+      } else if (it.t === 'opts') {
+        box.className = 'opts';
+        for (const [v, name] of it.list) { const b = document.createElement('button'); b.className = 'opt' + (same(look[it.key], v) ? ' on' : ''); b.textContent = name; b.onclick = () => { look[it.key] = v; render(); }; box.appendChild(b); }
+      } else {
+        box.className = 'swl';
+        for (const c of it.list) { const b = document.createElement('button'); b.className = 'sw' + (look[it.key] === c ? ' on' : ''); b.style.background = c; b.title = c; b.onclick = () => { look[it.key] = c; render(); }; box.appendChild(b); }
+        if (it.custom) {
+          const b = document.createElement('span'); b.className = 'sw cust' + (look[it.key] && !it.list.includes(look[it.key]) ? ' on' : ''); b.title = 'Chọn màu khác';
+          const inp = document.createElement('input'); inp.type = 'color'; inp.value = /^#[0-9a-f]{6}$/i.test(look[it.key] || '') ? look[it.key] : '#888888';
+          inp.oninput = () => { look[it.key] = inp.value; }; inp.onchange = () => { look[it.key] = inp.value; render(); };
+          b.appendChild(inp); box.appendChild(b);
+        }
+      }
+      grp.appendChild(box); body.appendChild(grp);
+    }
+  }
+  render();
   const modeBtns = () => { document.querySelectorAll('#modeOpts .opt').forEach(b => b.classList.toggle('on', b.dataset.m === mode)); $('roomRow').style.display = mode === 'solo' ? 'none' : 'flex'; };
   document.querySelectorAll('#modeOpts .opt').forEach(b => b.onclick = () => { mode = b.dataset.m; modeBtns(); });
-  modeBtns(); draw();
+  modeBtns();
   if (P.name) $('startBtn').textContent = 'Tiếp tục đi lễ ✝';
   $('resetBtn').style.display = P.name ? 'inline-block' : 'none';
   $('resetBtn').onclick = () => modal.show('Chơi lại từ đầu?', '<p>Xóa toàn bộ tiến trình đã lưu trên trình duyệt này và tạo nhân vật mới.</p>', [{ label: 'Xóa và chơi lại', fn: () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } P = DEF(); $('nameIn').value = ''; setupStart(); } }, { label: 'Thôi' }]);
