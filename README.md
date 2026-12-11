@@ -1,6 +1,6 @@
 # ✝ Đi Lễ — game nhà thờ online đồ họa pixel
 
-**Lễ hội Giáng Sinh ở Giáo Xứ Bình An**: dạo chợ Giáng Sinh với hơn 40 quầy ăn uống và quà tặng, xem văn nghệ trên sân khấu, cưỡi ngựa gỗ, gặp ông già Noel, treo đồ lên cây thông, và dự Thánh Lễ Giáng Sinh trong nhà thờ theo đúng nghi thức (đứng, ngồi, quỳ, thưa lời đáp). Lễ hội lúc nào cũng diễn ra, không phải chờ đến mùa. Có thể chơi một mình hoặc cùng mọi người trong một "giáo xứ" online.
+**Lễ hội Giáng Sinh ở Giáo Xứ Bình An**: dạo chợ Giáng Sinh với hơn 40 quầy ăn uống và quà tặng, xem văn nghệ trên sân khấu, cưỡi ngựa gỗ, gặp ông già Noel, treo đồ lên cây thông, và dự Thánh Lễ Giáng Sinh trong nhà thờ theo đúng nghi thức (đứng, ngồi, quỳ, thưa lời đáp). Lễ hội lúc nào cũng diễn ra, không phải chờ đến mùa. Có thể chơi một mình hoặc online: mọi người vào game đều ở chung một giáo xứ và thấy nhau.
 
 Biển tên hiện khi lại gần các khu (nhà thờ, văn phòng, hang đá, sân khấu…), mũi tên vàng chỉ vật hoặc người đang tương tác được (E). Tuyết mỏng phủ trên cỏ, cây và mái các gian hàng.
 
@@ -18,9 +18,9 @@ Vào trong nhà thờ, nhân vật tự bỏ mũ (trừ nơ cài tóc và bịt 
 
 | Cách | Lệnh | Ghi chú |
 |---|---|---|
-| Mở trực tiếp | mở `public/index.html` | chơi một mình, hoặc "nhiều tab trên máy này" |
+| Mở trực tiếp | mở `public/index.html` | chơi một mình, hoặc chọn online để tự chuyển sang chế độ nhiều tab trên máy này |
 | Máy chủ trên máy / mạng LAN | `npm install` rồi `npm run dev` → http://localhost:8787 | chế độ online, bạn bè cùng mạng vào `http://<ip-máy>:8787` |
-| Cloudflare (production) | `npx wrangler login` rồi `npm run deploy` | Worker + Durable Object, mỗi mã giáo xứ là một phòng |
+| Cloudflare (production) | `npx wrangler login` rồi `npm run deploy` | Worker + Durable Object, một phòng chung cho mọi người |
 
 Nếu trang tĩnh được host ở nơi khác (ví dụ Cloudflare Pages), sửa `public/config.js`:
 `window.CHURCH_SERVER = 'wss://di-le.<tai-khoan>.workers.dev';`
@@ -86,7 +86,7 @@ Trên điện thoại có cần điều khiển ảo và nút bấm.
 - Vòng quay ngựa gỗ (cưỡi được), ném vòng (mini-game canh thời điểm), lều thủ công của chị Hoa (mini-game làm đèn ngôi sao), ông già Noel cạnh cây thông (xin kẹo mỗi ngày, chụp ảnh, kể về Thánh Nicôla), nhóm hát rong, chú bán bóng bay đi rong, trẻ con chạy quanh cây thông, tuyết bông rơi, dây đèn giăng khắp chợ.
 - Cây thông lớn luôn sáng đèn; đồ trang trí bạn treo được lưu lại. Vòng Hoa Mùa Vọng trong nhà thờ thắp đủ bốn nến và nến trắng Giáng Sinh.
 
-**Online**: mỗi mã giáo xứ là một phòng tối đa 40 người. Mọi người trong phòng dùng chung đồng hồ nên cùng dự một Thánh Lễ. Thấy nhau đi lại, ngồi, quỳ, biểu cảm, trò chuyện, chúc bình an cho nhau, thắp nến và kéo chuông cho cả phòng. Nếu không kết nối được máy chủ, game tự chuyển sang chế độ nhiều tab trên cùng máy.
+**Online**: không cần mã phòng, ai chọn "Chơi online cùng mọi người" cũng vào chung một giáo xứ (tối đa 80 người cùng lúc). Mọi người trong phòng dùng chung đồng hồ nên cùng dự một Thánh Lễ. Thấy nhau đi lại, ngồi, quỳ, biểu cảm, trò chuyện, chúc bình an cho nhau, thắp nến và kéo chuông cho cả phòng. Nếu không kết nối được máy chủ, game tự chuyển sang chế độ nhiều tab trên cùng máy.
 
 ## Cấu trúc
 

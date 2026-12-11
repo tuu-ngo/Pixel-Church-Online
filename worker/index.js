@@ -1,18 +1,19 @@
 /* =====================================================================
    Máy chủ multiplayer "Đi Lễ" — Cloudflare Worker + Durable Object
-   Mỗi mã giáo xứ là một Durable Object (phòng). Phòng chỉ chuyển tiếp vị trí,
+   Mọi người chơi chung một Durable Object duy nhất (phòng "GIAOXU"). Phòng chỉ chuyển tiếp vị trí,
    biểu cảm, tin nhắn, nến và chuông; giữ đồng hồ chung t0 để mọi người dự cùng một Thánh Lễ.
    ===================================================================== */
-const MAX_PLAYERS = 40;
+const MAX_PLAYERS = 80;
+const ROOM = 'GIAOXU';   // giữ tên cũ để dùng lại đồng hồ và nến đã lưu
 const RELAY = new Set(['st', 'emo', 'chat', 'peace', 'candle', 'bell', 'bye']);
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    const m = url.pathname.match(/^\/ws\/([A-Za-z0-9_-]{1,16})$/);
-    if (m) {
+    // /ws (bản mới) hoặc /ws/<mã> (bản cũ còn trong cache) đều vào chung một phòng
+    if (/^\/ws(\/[A-Za-z0-9_-]{0,16})?$/.test(url.pathname)) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected WebSocket', { status: 426 });
-      const id = env.ROOMS.idFromName(m[1].toUpperCase());
+      const id = env.ROOMS.idFromName(ROOM);
       return env.ROOMS.get(id).fetch(req);
     }
     if (url.pathname === '/health') return new Response('ok');

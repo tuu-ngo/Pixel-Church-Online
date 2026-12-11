@@ -29,7 +29,7 @@ function todayISO() { const d = new Date(); return d.getFullYear() + '-' + (d.ge
 function parseISO(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
 const DEF = () => ({ name: '', look: null, money: 100000, faith: 0, charity: 0, peace: 60, energy: 100,
   items: { candle: 0, bread: 1, water: 1, book: 0 }, phoneSilent: false, startDate: todayISO(), elapsed: 0,
-  masses: 0, intention: null, penance: false, lastAte: -9999, mode: 'solo', room: 'GIAOXU', muted: false, daily: null, best: {} });
+  masses: 0, intention: null, penance: false, lastAte: -9999, mode: 'online', muted: false, daily: null, best: {} });
 let P = loadProfile();
 function loadProfile() { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && o.name) return Object.assign(DEF(), o); } catch (e) { } return DEF(); }
 function save() { if (!P.name) return; if (Net.mode === 'solo') P.elapsed = S.elapsed; try { localStorage.setItem(SAVE_KEY, JSON.stringify(P)); } catch (e) { } }
@@ -1615,7 +1615,7 @@ Net.on('leave', p => p && toast(p.name + ' đã về'));
 Net.on('peace', p => { toast('🙏 ' + (p ? p.name : 'Ai đó') + ' chúc bạn bình an!'); if (S.massPhase && S.massPhase.peace && p && !P.daily.peaceGreeted.includes(p.id)) { P.daily.peaceGreeted.push(p.id); qAdd('peace'); } });
 Net.on('candle', m => { const sl = S.candles[m.prop] = S.candles[m.prop] || []; if (typeof m.slot === 'number' && m.slot >= 0 && m.slot < 12) sl[m.slot] = +m.until || 0; });
 Net.on('bell', m => { if (m.n === 9) SFX.angelus(); else SFX.bell(0, 196, .25); S.bellSwing = m.n === 9 ? 14 : 3; });
-Net.on('welcome', m => { if (m.candles) for (const k in m.candles) S.candles[k] = m.candles[k]; toast('Đã vào giáo xứ «' + Net.room + '» — ' + (Net.peers.size + 1) + ' người đang ở đây', 'good'); hudDirty = true; });
+Net.on('welcome', m => { if (m.candles) for (const k in m.candles) S.candles[k] = m.candles[k]; toast('Đã vào giáo xứ — ' + (Net.peers.size + 1) + ' người đang ở đây', 'good'); hudDirty = true; });
 Net.on('fallback', () => { toast('Không kết nối được máy chủ — chuyển sang chơi nhiều tab trên máy này.', 'warn'); });
 
 /* ------------------------------------------------------------------ vẽ */
@@ -1786,7 +1786,7 @@ function updateHUD(dt) {
   $('money').textContent = fmtMoney(P.money);
   $('rank').textContent = rankOf(P.faith + P.charity);
   $('phoneSt').textContent = P.phoneSilent ? '🔕' : '🔔';
-  $('netst').textContent = Net.mode === 'solo' ? 'Một mình' : (Net.mode === 'online' ? (Net.status === 'online' ? '🟢 ' : '🟡 ') : '🟣 ') + Net.room + ' · ' + (Net.peers.size + 1) + ' người';
+  $('netst').textContent = Net.mode === 'solo' ? 'Một mình' : (Net.mode === 'online' ? (Net.status === 'online' ? '🟢 Online' : '🟡 Đang kết nối') : '🟣 Nhiều tab') + ' · ' + (Net.peers.size + 1) + ' người';
   $('faithV').textContent = P.faith; $('peaceV').textContent = Math.round(P.peace); $('energyV').textContent = Math.round(P.energy); $('charV').textContent = Math.round(P.charity);
   $('peaceB').style.width = P.peace + '%'; $('energyB').style.width = P.energy + '%';
   const next = rankNext(P.faith + P.charity); $('faithB').style.width = next.pct + '%'; $('faithL').textContent = next.label;
@@ -1939,8 +1939,8 @@ function step(dt) {
 /* ------------------------------------------------------------------ màn hình bắt đầu (tạo nhân vật) */
 function setupStart() {
   const look = P.look || { kind: 'normal', skin: SKINS[0], hair: HAIRS[2], hairStyle: 0, top: TOPS[3], bottom: BOTTOMS[0], bag: true, outfit: 0, glasses: 0 };
-  $('nameIn').value = P.name || ''; $('roomIn').value = P.room || 'GIAOXU';
-  let mode = P.mode || 'solo';
+  $('nameIn').value = P.name || '';
+  let mode = P.mode === 'solo' ? 'solo' : 'online';
   /* --- nhân vật xem trước: chuyển động, xoay hướng, đi thử --- */
   const pv = $('preview'), pg = pv.getContext('2d'); pv.width = 30; pv.height = 40; pg.imageSmoothingEnabled = false;
   const DIRS = ['down', 'left', 'up', 'right']; let pvDir = 0, pvWalk = false;
@@ -2030,7 +2030,7 @@ function setupStart() {
     }
   }
   render();
-  const modeBtns = () => { document.querySelectorAll('#modeOpts .opt').forEach(b => b.classList.toggle('on', b.dataset.m === mode)); $('roomRow').style.display = mode === 'solo' ? 'none' : 'flex'; };
+  const modeBtns = () => { document.querySelectorAll('#modeOpts .opt').forEach(b => b.classList.toggle('on', b.dataset.m === mode)); };
   document.querySelectorAll('#modeOpts .opt').forEach(b => b.onclick = () => { mode = b.dataset.m; modeBtns(); });
   modeBtns();
   if (P.name) $('startBtn').textContent = 'Tiếp tục đi lễ ✝';
@@ -2039,11 +2039,10 @@ function setupStart() {
   $('startBtn').onclick = () => {
     const name = $('nameIn').value.trim().slice(0, 16);
     if (!name) { $('nameIn').focus(); $('nameIn').classList.add('err'); return; }
-    P.name = name; P.look = look; P.mode = mode; P.room = $('roomIn').value.trim().toUpperCase() || 'GIAOXU';
+    P.name = name; P.look = look; P.mode = mode; delete P.room;
     begin();
   };
   $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('startBtn').click(); e.stopPropagation(); });
-  $('roomIn').addEventListener('keydown', e => e.stopPropagation());
 }
 function begin() {
   if (S.started) return;
@@ -2051,8 +2050,8 @@ function begin() {
   $('start').classList.add('hidden'); $('hud').classList.remove('hidden');
   if (P.mode === 'solo') { migrateClock(); S.elapsed = P.elapsed || 0; }
   else {
-    // phòng nhiều tab: đồng hồ chung bắt đầu từ lúc phòng mở
-    Net.connect(P.mode === 'online' ? 'online' : 'local', P.room, { name: P.name, look: P.look }, Date.now() - elapsedAtDayStart(0) - 30000);
+    // mọi người chung một phòng; không có máy chủ thì tự chuyển sang nhiều tab (đồng hồ tính từ lúc mở)
+    Net.connect('online', { name: P.name, look: P.look }, Date.now() - elapsedAtDayStart(0) - 30000);
   }
   if (Net.mode === 'solo' || P.mode === 'solo') Net.connect('solo');
   const ta = timeAt(Net.mode === 'solo' ? S.elapsed : (Net.t0 ? Net.serverNow() - Net.t0 : 0));

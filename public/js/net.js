@@ -1,11 +1,12 @@
 'use strict';
 /* =====================================================================
    MẠNG: solo | local (nhiều tab cùng máy, BroadcastChannel) | online (WebSocket)
-   Mọi người trong một phòng (giáo xứ) dùng chung đồng hồ t0 nên cùng dự một Thánh Lễ.
+   Mọi người chơi online ở chung một phòng duy nhất (không chia mã giáo xứ), dùng chung
+   đồng hồ t0 nên cùng dự một Thánh Lễ và thấy nhau.
    ===================================================================== */
 const Net = (() => {
   const peers = new Map();       // id -> {name, look, x, y, rx, ry, dir, pose, area, seen, bubble, bubbleT}
-  let mode = 'solo', room = '', me = null, bc = null, ws = null, t0 = null, offset = 0, handlers = {}, retry = 0, wantOnline = false, status = 'offline';
+  let mode = 'solo', me = null, bc = null, ws = null, t0 = null, offset = 0, handlers = {}, retry = 0, wantOnline = false, status = 'offline';
   const id = Math.random().toString(36).slice(2, 10);
 
   function emit(type, data) { (handlers[type] || []).forEach(f => f(data)); }
@@ -45,21 +46,32 @@ const Net = (() => {
     p.seen = performance.now();
     return p;
   }
-  function sanitizeLook(l) {
+  function sanitizeLook(l) {   // giữ mọi trường tuỳ chỉnh (LOOK_KEYS), chỉ nhận màu hex, số nguyên nhỏ, true/false
     const ok = c => typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c);
     const kinds = ['normal', 'aodai', 'old', 'kid'];
-    return { kind: kinds.includes(l.kind) ? l.kind : 'normal', skin: ok(l.skin) ? l.skin : SKINS[0], hair: ok(l.hair) ? l.hair : HAIRS[0], hairStyle: [0, 1, 2, 3].includes(l.hairStyle) ? l.hairStyle : 0, top: ok(l.top) ? l.top : TOPS[0], bottom: ok(l.bottom) ? l.bottom : BOTTOMS[0] };
+    const out = {};
+    for (const k of LOOK_KEYS) {
+      const v = l[k];
+      if (typeof v === 'boolean' || ok(v)) out[k] = v;
+      else if (Number.isInteger(v) && v >= 0 && v <= 31) out[k] = v;
+    }
+    out.kind = kinds.includes(l.kind) ? l.kind : 'normal';
+    if (!ok(out.skin)) out.skin = SKINS[0];
+    if (!ok(out.hair)) out.hair = HAIRS[0];
+    if (!ok(out.top)) out.top = TOPS[0];
+    if (!ok(out.bottom)) out.bottom = BOTTOMS[0];
+    return out;
   }
 
   function connectLocal() {
     if (!('BroadcastChannel' in window)) { mode = 'solo'; return; }
-    bc = new BroadcastChannel('giaoxu-' + room); bc.onmessage = e => handle(e.data);
+    bc = new BroadcastChannel('giaoxu-GIAOXU'); bc.onmessage = e => handle(e.data);
     status = 'local'; send({ t: 'hello', name: me.name, look: me.look, t0 });
   }
   function wsURL() {
     const custom = (window.CHURCH_SERVER || localStorage.getItem('church.server') || '').trim();
     const base = custom || ((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-    return base.replace(/^http/, 'ws').replace(/\/$/, '') + '/ws/' + encodeURIComponent(room);
+    return base.replace(/^http/, 'ws').replace(/\/$/, '') + '/ws';
   }
   function connectOnline() {
     status = 'connecting';
@@ -79,11 +91,11 @@ const Net = (() => {
   }
   return {
     id, peers, on, send,
-    get mode() { return mode; }, get status() { return status; }, get room() { return room; },
+    get mode() { return mode; }, get status() { return status; },
     get t0() { return t0; }, set t0(v) { t0 = v; },
     serverNow() { return Date.now() + offset; },
-    connect(m, r, profile, localT0) {
-      mode = m; room = (r || 'GIAOXU').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 16) || 'GIAOXU'; me = profile; t0 = localT0 || null;
+    connect(m, profile, localT0) {
+      mode = m; me = profile; t0 = localT0 || null;
       if (m === 'local') connectLocal();
       else if (m === 'online') { if (location.protocol === 'file:') { fallback(); return; } wantOnline = true; connectOnline(); }
     },

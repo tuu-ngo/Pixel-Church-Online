@@ -1,4 +1,4 @@
-/* Máy chủ chạy thử trên máy / mạng LAN: phục vụ thư mục public/ và WebSocket /ws/<mã giáo xứ>.
+/* Máy chủ chạy thử trên máy / mạng LAN: phục vụ thư mục public/ và WebSocket /ws (một phòng chung cho mọi người).
    Cùng giao thức với Cloudflare Worker (worker/index.js).
    Chạy: npm install && npm run dev   →  http://localhost:8787 */
 const http = require('http');
@@ -8,7 +8,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 8787;
 const ROOT = path.join(__dirname, '..', 'public');
-const MAX_PLAYERS = 40;
+const MAX_PLAYERS = 80;
 const RELAY = new Set(['st', 'emo', 'chat', 'peace', 'candle', 'bell', 'bye']);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
 
@@ -25,17 +25,12 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const rooms = new Map();   // mã → { t0, candles, clients:Set }
-function room(code) {
-  let r = rooms.get(code);
-  if (!r) { r = { t0: Date.now(), candles: {}, clients: new Set() }; rooms.set(code, r); }
-  return r;
-}
+const lobby = { t0: Date.now(), candles: {}, clients: new Set() };   // phòng chung duy nhất
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 server.on('upgrade', (req, sock, head) => {
-  const m = new URL(req.url, 'http://x').pathname.match(/^\/ws\/([A-Za-z0-9_-]{1,16})$/);
-  if (!m) { sock.destroy(); return; }
-  const r = room(m[1].toUpperCase());
+  // /ws hoặc /ws/<mã> (bản cũ) đều vào chung một phòng
+  if (!/^\/ws(\/[A-Za-z0-9_-]{0,16})?$/.test(new URL(req.url, 'http://x').pathname)) { sock.destroy(); return; }
+  const r = lobby;
   if (r.clients.size >= MAX_PLAYERS) { sock.destroy(); return; }
   wss.handleUpgrade(req, sock, head, ws => attach(ws, r));
 });
