@@ -42,6 +42,35 @@ const SFX = (() => {
     ['D5', 2], ['D5', 1], ['F5', 1.5], ['D5', .5], ['B4', 1], ['C5', 3], ['E5', 3],
     ['C5', 1], ['G4', 1], ['E4', 1], ['G4', 1.5], ['F4', .5], ['D4', 1], ['C4', 4],
   ];
+  /* Joy to the World (L. Mason, 1839) và Jingle Bells (J. Pierpont, 1857) — phạm vi công cộng */
+  const JOY = [
+    ['C5', 1], ['B4', .75], ['A4', .25], ['G4', 1.5], ['F4', .5], ['E4', 1], ['D4', 1], ['C4', 1.5],
+    ['G4', .5], ['A4', 1.5], ['A4', .5], ['B4', 1.5], ['B4', .5], ['C5', 3],
+    ['C5', .5], ['C5', .5], ['B4', .5], ['A4', .5], ['G4', .5], ['G4', .75], ['F4', .25], ['E4', 1],
+    ['C5', .5], ['C5', .5], ['B4', .5], ['A4', .5], ['G4', .5], ['G4', .75], ['F4', .25], ['E4', 1],
+    ['E4', .5], ['E4', .5], ['E4', .5], ['E4', .5], ['E4', .5], ['F4', .25], ['G4', 1.75],
+    ['C5', .5], ['A4', 1], ['G4', .75], ['F4', .25], ['E4', .5], ['F4', .5], ['E4', 1], ['D4', 1], ['C4', 2],
+  ];
+  const JINGLE = [
+    ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', .5], ['E4', 4],
+    ['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', .5], ['F4', 1], ['E4', 1], ['E4', 1], ['E4', .5], ['E4', .5], ['E4', 1], ['D4', 1], ['D4', 1], ['E4', 1], ['D4', 2], ['G4', 2],
+    ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', .5], ['E4', 4],
+    ['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', .5], ['F4', 1], ['E4', 1], ['E4', 1], ['E4', .5], ['E4', .5], ['G4', 1], ['G4', 1], ['F4', 1], ['D4', 1], ['C4', 4],
+  ];
+  const CAROLS = JOY.concat([['R', 4]], SILENT_NIGHT, [['R', 4]]);
+  /* Máy phát giai điệu nền: hộp nhạc ở chợ, ca đoàn hát thánh ca */
+  const players = {};
+  function melodyTick(name, dt, on, mel, opt) {
+    const st = players[name] = players[name] || { i: 0, t: 0 };
+    if (!on || muted) { st.t = 0; return; }
+    st.t -= dt; if (st.t > 0) return;
+    const [n, d] = mel[st.i % mel.length], beat = opt.beat || .4, f = NOTE((MIDI[n] || 60) + (opt.oct || 0));
+    if (n === 'R') { }
+    else if (opt.box) { tone(f, d * beat + .3, { type: 'sine', vol: opt.vol, attack: .003, release: d * beat }); tone(f * 2, .25, { type: 'sine', vol: opt.vol * .3, attack: .002, release: .2 }); }
+    else { tone(f, d * beat * .95, { type: 'triangle', vol: opt.vol, attack: .05, release: .12 }); tone(f / 2, d * beat * .95, { type: 'sine', vol: opt.vol * .5, attack: .06, release: .12 }); tone(f * 1.26, d * beat * .9, { type: 'sine', vol: opt.vol * .25, attack: .08, release: .12 }); }
+    st.t = d * beat; st.i++;
+    if (st.i % mel.length === 0) st.t += 2.5;
+  }
   const CHORDS = { C: [48, 55, 64], F: [53, 60, 69], G: [55, 62, 71], Am: [57, 60, 64], Dm: [50, 57, 65], Em: [52, 59, 64] };
   const PROG = ['C', 'Am', 'F', 'G', 'C', 'F', 'G', 'C', 'Am', 'Dm', 'G', 'C', 'F', 'C', 'G', 'C'];
 
@@ -67,7 +96,10 @@ const SFX = (() => {
   }
   function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : .5; }
   return {
-    ctx, tone, bell, handbell, organChord, phone, chirp, blip, coin, step, ambient, NOTE, MIDI, SILENT_NIGHT,
+    ctx, tone, bell, handbell, organChord, phone, chirp, blip, coin, step, ambient, NOTE, MIDI, SILENT_NIGHT, JOY, JINGLE,
+    musicBox(dt, on, vol = .03) { melodyTick('box', dt, on, JINGLE, { box: true, oct: 12, vol, beat: .32 }); },
+    carol(dt, on, vol = .05) { melodyTick('carol', dt, on, CAROLS, { vol, beat: .45 }); },
+    chime() { [76, 79, 84, 88, 91].forEach((n, i) => tone(NOTE(n), .9, { type: 'sine', vol: .05, at: i * .09, attack: .003, release: .8 })); },
     organ(on) { if (on && !organOn) { organTimer = 0; } organOn = on; }, organTick,
     get muted() { return muted; }, setMuted,
     ringBells(n = 5, gap = 1.6) { for (let i = 0; i < n; i++) bell(i * gap, i % 2 ? 165 : 196, .35); },

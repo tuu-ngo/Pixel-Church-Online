@@ -29,8 +29,8 @@ button{font:inherit;cursor:pointer;color:var(--ink)}
 #quests.hide #qlist{display:none}
 .qh{color:var(--accent);display:flex;justify-content:space-between}
 .q{display:grid;grid-template-columns:1em 1fr auto;gap:.3em;color:#d8d2e6;line-height:1.15}
-.q .pg{color:var(--dim)} .q.done{color:var(--good)}
-#right{position:absolute;right:.6em;top:.6em;display:grid;grid-template-columns:auto;gap:.1em;text-align:right;min-width:13em;max-width:40%}
+.q .pg{color:var(--dim)} .q.done{color:var(--good)} .q.now{color:#ffcf5a}
+#right{position:absolute;right:.6em;top:.6em;display:grid;grid-template-columns:auto;gap:.05em;text-align:right;min-width:9em;max-width:26%;font-size:.74em;padding:.35em .55em}
 #clock{color:var(--accent);font-size:1.8em;line-height:1;letter-spacing:2px;text-shadow:0 2px 0 #0008}
 #day{color:var(--dim);font-size:.75em}
 .chip{display:flex;justify-content:space-between;gap:.6em;font-size:.8em;border-top:1px dashed #3a3450;padding-top:.1em}
@@ -56,9 +56,11 @@ button{font:inherit;cursor:pointer;color:var(--ink)}
 #chatlog b{color:#7fe0ff;font-weight:400} #chatlog b.me{color:#ffe6a0}
 #chatIn{position:absolute;left:.6em;bottom:.6em;width:min(40%,420px);display:none;pointer-events:auto;font:inherit;background:#0f0d15;color:var(--ink);border:2px solid var(--accent);padding:.1em .4em;outline:none}
 #mini{position:absolute;right:.6em;top:auto;bottom:auto;padding:.2em;right:.6em}
-#mini{top:calc(.6em + 10.5em)}
-#mini canvas{position:static;width:9em;height:8em;display:block}
+#mini{top:calc(.6em + 8em)}
+#mini canvas{position:static;width:11em;height:auto;display:block}
 #mini.hide{display:none}
+#lcol,#right,#mini{transition:opacity .6s}
+#hud.watch #lcol,#hud.watch #right,#hud.watch #mini{opacity:.22}
 #keysbar{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:.7em;color:#9a93abcc;padding:.15em;background:linear-gradient(transparent,#0d0b12aa)}
 
 /* ---- modal ---- */

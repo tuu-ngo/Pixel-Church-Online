@@ -2,7 +2,7 @@
 /* =====================================================================
    BẢN ĐỒ KHUÔN VIÊN GIÁO XỨ
    ===================================================================== */
-const MAP_W = 72, MAP_H = 64;
+const MAP_W = 152, MAP_H = 64;   // cột 72–150: khu chợ Giáng Sinh
 const WORLD_W = MAP_W * TILE, WORLD_H = MAP_H * TILE;
 
 const map = {
@@ -21,6 +21,7 @@ const AREAS = [
   { id: 'hall', name: 'Nhà Giáo Lý', x0: 53, y0: 39, x1: 67, y1: 52 },
   { id: 'grotto', name: 'Hang Đá Đức Mẹ', x0: 3, y0: 5, x1: 15, y1: 19 },
   { id: 'parking', name: 'Bãi Giữ Xe', x0: 2, y0: 46, x1: 18, y1: 61 },
+  { id: 'market', name: 'Chợ Giáng Sinh', x0: 72, y0: 1, x1: 150, y1: 63 },
   { id: 'yard', name: 'Sân Nhà Thờ', x0: 0, y0: 0, x1: MAP_W, y1: MAP_H },
 ];
 function areaAt(px, py) { const tx = px / TILE | 0, ty = py / TILE | 0; for (const a of AREAS) if (tx >= a.x0 && tx <= a.x1 && ty >= a.y0 && ty <= a.y1) return a; return AREAS[AREAS.length - 1]; }
@@ -58,6 +59,12 @@ function buildWorld() {
   map.fill(48, 16, 50, 41, T.PATH);                 // lối phòng thánh
   map.fill(59, 53, 60, 54, T.PATH);
   map.fill(18, 54, 18, 55, T.PATH);
+  // ---- khu chợ Giáng Sinh (phía đông, ngăn bằng hàng rào có hai lối)
+  map.fill(71, 0, 71, MAP_H - 1, T.FENCE);
+  map.fill(72, 1, 150, 62, T.BRICK);
+  map.fill(85, MAP_H - 1, 90, MAP_H - 1, T.BRICK);   // cổng phía nam của chợ
+  map.fill(51, 33, 72, 34, T.PATH);                 // lối bắc: từ lối phòng thánh sang chợ
+  map.fill(61, 54, 72, 55, T.PATH);                 // lối nam: nối đường ngang phía nam
 
   // ---- nhà thờ
   building(CH.x0, CH.y0, CH.x1, CH.y1, T.FLOOR);
@@ -151,15 +158,92 @@ function buildWorld() {
   const bikeCols = ['#c8352e', '#2b2b33', '#5c8fd6', '#f7f3ea', '#3f9a4a', '#ff9a3c'];
   for (let i = 0; i < 18; i++) { const x = 3 + (i % 9) * 1.5, y = i < 9 ? 47 : 52; addProp({ k: 'bike', x: T16(x), y: T16(y), w: 12, h: 22, color: bikeCols[i % 6] }); }
   addProp({ k: 'bike', id: 'mybike', x: T16(11), y: T16(57), w: 12, h: 22, color: '#ffd84a', act: 'bike', label: 'Xe của bạn', ir: 20 });
-  const trees = [[2, 2], [16, 3], [20, 10], [18, 20], [3, 24], [14, 28], [2, 36], [55, 3], [62, 6], [66, 12], [58, 14], [67, 32], [62, 57], [68, 58], [24, 59], [47, 61], [5, 41], [15, 37], [22, 25], [51, 24], [44, 3], [30, 2]];
+  const trees = [[2, 2], [16, 3], [20, 10], [18, 20], [3, 24], [14, 28], [2, 36], [55, 3], [62, 6], [66, 12], [58, 14], [67, 26], [62, 57], [68, 58], [24, 59], [47, 61], [5, 41], [15, 37], [22, 25], [51, 24], [44, 3], [30, 2]];
   for (const [x, y] of trees) addProp({ k: 'tree', x: T16(x), y: T16(y), w: 32, h: 30, solidBox: [T16(x) + 11, T16(y) + 22, 10, 8] });
   for (const [x, y] of [[26, 47], [26, 51], [22, 43], [48, 51], [12, 40]]) addProp({ k: 'bench', x: T16(x), y: T16(y), w: 32, h: 12, act: 'restbench', label: 'Ngồi nghỉ', ir: 18 });
   // bụi cây quanh các tòa nhà
-  for (const [x, y] of [[22, 12], [22, 16], [22, 20], [51, 19], [51, 30], [51, 34], [51, 38], [54, 31], [63, 31], [3, 21], [15, 21], [19, 47], [19, 51], [64, 56], [67, 56], [53, 31], [16, 40], [27, 61], [42, 62], [23, 49]])
+  for (const [x, y] of [[22, 12], [22, 16], [22, 20], [51, 19], [51, 30], [51, 38], [54, 31], [63, 31], [3, 21], [15, 21], [19, 47], [19, 51], [64, 56], [67, 56], [53, 31], [16, 40], [27, 61], [42, 62], [23, 49]])
     addProp({ k: 'bush', x: T16(x), y: T16(y), w: 18, h: 14, solidBox: [T16(x) + 2, T16(y) + 6, 14, 7] });
   addProp({ k: 'cat', x: T16(55) + 4, y: T16(31) + 4, w: 14, h: 8, act: 'cat', label: 'Vuốt ve chú mèo', ir: 18, noSolid: true });
   for (const [x, y] of [[33, 44], [38, 44], [33, 56], [38, 56], [21, 44], [52, 44], [10, 30]]) addProp({ k: 'lamppost', x: T16(x), y: T16(y), w: 16, h: 14, solidBox: [T16(x) + 5, T16(y) + 8, 6, 6], light: true });
+  // trang trí Mùa Vọng / Giáng Sinh trong nhà thờ
+  addProp({ k: 'wreath', id: 'wreath', x: T16(31) + 2, y: T16(11) + 2, w: 22, h: 18, noSolid: true, act: 'wreath', label: 'Vòng Hoa Mùa Vọng', ir: 22, when: 'xm' });
+  for (const x of [32, 39]) addProp({ k: 'poinsettia', x: T16(x) + 1, y: T16(15) + 2, w: 14, h: 14, noSolid: true });
+  buildMarket();
 }
+
+/* ------------------------------------------------ CHỢ GIÁNG SINH
+   Phía bắc: ba dãy quầy ăn uống và đồ vật (lối đi ngang ở y 6–8, 14–16, 22–27; lối dọc x 72–73, 89–94, 114–116).
+   Phía nam: quảng trường có cây thông, sân khấu, vòng quay ngựa gỗ, ông già Noel và thêm các dãy quầy. */
+const KIOSKS = [];
+(function () {
+  // các gian đứng sát nhau thành dãy như chợ Giáng Sinh châu Âu; ba khối A | B | C ngăn bởi hai lối đi dọc (x 89–94, 119–124)
+  const A = [74, 77, 80, 83, 86], B = [95, 98, 101, 104, 107, 110, 113, 116], C = [125, 128, 131, 134, 137, 140, 143];
+  const rows = [[2, A.concat(B, C)], [9, A.concat(B, C)], [16, A.concat(B, C)], [23, A.concat(B, C)], [30, B], [50, [74, 77, 80, 83]], [50, [103, 106, 109, 112, 115]], [57, [101, 104, 107, 110, 113, 116]],
+    [30, A], [57, [74, 77, 80]], [57, [125, 128, 131, 140, 143]], [49, [125, 128, 142, 145]]];
+  const tops = ['star', 'heart', 'candle', 'tree', 'bell', 'angel'];
+  let i = 0;
+  rows.forEach(([ty, xs], r) => xs.forEach((tx, j) => {
+    const kind = STALLS[i][0];
+    KIOSKS.push({ kind, tx, ty, c: XSHOPS[kind].c, style: (j + r) % 3, top: tops[(i * 5 + r) % 6] }); i++;
+  }));
+})();
+const MKT = {};          // tọa độ quan trọng trong chợ (px)
+const GARLANDS = [];     // dây đèn treo trên cao [[x,y],[x,y]]
+function buildMarket() {
+  KIOSKS.forEach((k, i) => {
+    const x = T16(k.tx), y = T16(k.ty), sh = XSHOPS[k.kind];
+    k.i = i; k.vendor = XVENDOR_NAMES[i % XVENDOR_NAMES.length];
+    addProp({ k: 'kioskBack', x, y, w: 48, h: 36, sy: y + 20, noSolid: true, kind: k.kind, c: k.c, seed: i * 5, style: k.style, top: k.top });
+    k.front = addProp({ k: 'kioskFront', id: 'k_' + i, x, y, w: 48, h: 50, sy: y + 48, solidBox: [x, y + 18, 48, 30], kind: k.kind, style: k.style, act: 'kiosk', shop: k.kind, ki: i, label: sh.title + ' — ' + k.vendor, ix: x + 24, iy: y + 58, ir: 22 });
+    k.vx = x + 24; k.vy = y + 45; k.fx = x + 24; k.fy = y + 60;
+  });
+  MKT.tree = addProp({ k: 'xtree', id: 'xtree', x: T16(86) - 8, y: T16(44) - 100, w: 64, h: 100, sy: T16(44), solidBox: [T16(86) + 8, T16(43), 32, 16], act: 'xtree', label: 'Cây thông Giáng Sinh', ix: T16(87) + 8, iy: T16(44) + 12, ir: 26 });
+  addProp({ k: 'tent', x: T16(73), y: T16(37), w: 80, h: 46, sy: T16(38) + 2, noSolid: true });
+  MKT.craft = addProp({ k: 'table', id: 'craft', x: T16(74), y: T16(39) + 8, w: 48, h: 12, act: 'craft', label: 'Lớp làm đèn ngôi sao', ix: T16(75) + 8, iy: T16(41), ir: 22 });
+  addProp({ k: 'straw', x: T16(73), y: T16(44), w: 32, h: 22 });
+  addProp({ k: 'snowman', x: T16(84) + 4, y: T16(45) + 4, w: 20, h: 26, act: 'snowman', label: 'Người tuyết bông', ir: 20 });
+  MKT.chair = addProp({ k: 'santaChair', id: 'santaChair', x: T16(91), y: T16(41) + 6, w: 30, h: 28, sy: T16(43) + 2, solidBox: [T16(91) + 2, T16(42) + 8, 26, 8], act: 'santa', label: 'Ông già Noel', ix: T16(91) + 12, iy: T16(44), ir: 20 });
+  addProp({ k: 'stage', x: T16(91), y: T16(49), w: 160, h: 80, flat: true, noSolid: true });
+  MKT.stage = addProp({ k: 'backdrop', id: 'stage', x: T16(91), y: T16(46), w: 160, h: 50, sy: T16(49) + 3, solidBox: [T16(91), T16(47) + 8, 160, 26], act: 'stage', label: 'Sân khấu', ix: T16(96), iy: T16(52), ir: 50 });
+  MKT.carousel = addProp({ k: 'carousel', id: 'carousel', x: 1672, y: 568, w: 96, h: 96, sy: 652, solidBox: [1680, 612, 80, 44], act: 'carousel', label: 'Vòng quay ngựa gỗ', ix: 1720, iy: 672, ir: 30 });
+  for (const x of [92, 97]) addProp({ k: 'bench', x: T16(x), y: T16(57), w: 48, h: 12, act: 'restbench', label: 'Ngồi xem sân khấu', ir: 20 });
+  for (const [x, y, w] of [[80, 46, 32], [97, 43, 32]]) addProp({ k: 'bench', x: T16(x), y: T16(y), w, h: 12, act: 'restbench', label: 'Ngồi nghỉ', ir: 18 });
+  const lamp = (x, y) => addProp({ k: 'lamppost', x: T16(x), y: T16(y), w: 16, h: 14, solidBox: [T16(x) + 5, T16(y) + 8, 6, 6], light: true });
+  const top = l => [l.x + 8, l.y - 26], tt = [T16(87) + 8, T16(44) - 98];
+  const lamps = [[89, 34], [94, 34], [80, 45], [89, 46], [73, 58], [89, 57]].map(([x, y]) => lamp(x, y));
+  GARLANDS.push([top(lamps[0]), top(lamps[1])], [tt, top(lamps[0])], [tt, top(lamps[1])], [tt, top(lamps[3])], [top(lamps[4]), top(lamps[5])]);
+  const e1 = lamp(112, 33), e2 = lamp(113, 46);
+  GARLANDS.push([top(lamps[1]), top(e1)], [top(e1), top(e2)]);
+  // dây đèn giăng dọc bốn lối đi ngang phía bắc (đoạn dài chia nhỏ cho dây võng xuống)
+  const chain = L => { for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]], n = Math.max(1, Math.round((b[0] - a[0]) / 110)); for (let k = 0; k < n; k++) GARLANDS.push([[a[0] + (b[0] - a[0]) * k / n, a[1]], [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1]]]); } };
+  for (const ly of [7, 14, 21, 27]) chain([72, 89, 94, 119, 124, 150].map(x => top(lamp(x, ly))));
+  // sân trượt băng (góc đông nam): mặt băng, thành gỗ có hai lối vào bắc/nam
+  const RX = T16(126), RY = T16(31), RW = 336, RH = 224, gap = [RX + 144, RX + 192];
+  MKT.rink = addProp({ k: 'rink', x: RX, y: RY, w: RW, h: RH, flat: true, noSolid: true });
+  for (const [side, y] of [['n', RY], ['s', RY + RH - 8]]) for (const [x0, x1] of [[RX, gap[0]], [gap[1], RX + RW]]) addProp({ k: 'rinkBoard', side, x: x0, y, w: x1 - x0, h: 8, sy: y + 8, solidBox: [x0, y + 2, x1 - x0, 6] });
+  for (const x of [RX, RX + RW - 4]) addProp({ k: 'rinkBoard', side: 'w', x, y: RY + 8, w: 4, h: RH - 16, sy: RY + RH - 8, solidBox: [x, RY + 8, 4, RH - 16] });
+  MKT.ice = [RX + 6, RY + 10, RX + RW - 6, RY + RH - 10];
+  const rl = [lamp(125, 29), lamp(136, 29), lamp(147, 29), lamp(125, 46), lamp(147, 46)].map(top);
+  GARLANDS.push([rl[0], rl[1]], [rl[1], rl[2]], [rl[0], rl[4]], [rl[2], rl[3]], [rl[3], rl[4]]);
+  // tháp quay Giáng Sinh và bàn đứng uống ca cao quanh tháp
+  MKT.pyramid = addProp({ k: 'pyramid', id: 'pyramid', x: 2148, y: 782, w: 72, h: 120, sy: 900, solidBox: [2146, 876, 76, 24], act: 'pyramid', label: 'Tháp quay Giáng Sinh', ix: 2184, iy: 912, ir: 46 });
+  MKT.tables = [[2120, 812], [2116, 872], [2250, 812], [2254, 872]];
+  addProp({ k: 'gingerHouse', x: 1282, y: 600, w: 80, h: 90, sy: 690, solidBox: [1288, 652, 68, 38], act: 'ginger', label: 'Nhà bánh gừng khổng lồ', ix: 1322, iy: 700, ir: 26 });
+  // đài phun nước đóng băng giữa quảng trường, vòng đu quay, tượng lính kẹp hạt dẻ ở cổng nam, đường hầm cổng vòm đèn trên hai lối đi dọc
+  MKT.fountain = addProp({ k: 'fountain', id: 'fountain', x: 1568, y: 588, w: 64, h: 60, sy: 640, solidBox: [1572, 618, 56, 26], act: 'fountain', label: 'Đài phun nước', ix: 1600, iy: 654, ir: 30 });
+  MKT.ferris = addProp({ k: 'ferris', id: 'ferris', x: 1784, y: 590, w: 104, h: 122, sy: 712, solidBox: [1796, 688, 80, 24], act: 'ferris', label: 'Vòng đu quay', ix: 1836, iy: 724, ir: 30 });
+  for (const x of [1326, 1458]) addProp({ k: 'bigNutcracker', x, y: 944, w: 20, h: 58, sy: 1002, solidBox: [x + 2, 994, 16, 8] });
+  for (const ax of [1424, 1904]) for (const ay of [166, 278, 390]) addProp({ k: 'lightArch', x: ax + 2, y: ay - 50, w: 92, h: 50, sy: ay + 400, solidBox: [ax + 1, ay - 4, 4, 4] });
+  for (const [x, y] of MKT.tables) addProp({ k: 'xtable', x: x - 8, y: y - 20, w: 16, h: 22, sy: y, solidBox: [x - 3, y - 4, 6, 4] });
+  // cổng: trụ đèn ngôi sao ở hai lối phía tây, cổng chào phía nam
+  for (const [y0, y1] of [[33, 36], [54, 57]]) for (const ty of [y0, y1]) addProp({ k: 'pillar', x: T16(71) + 3, y: T16(ty) - 36, w: 10, h: 36, noSolid: true });
+  addProp({ k: 'gate', x: T16(85), y: T16(62), w: T16(6), h: 16, noSolid: true, sy: T16(64), text: 'CHỢ GIÁNG SINH' });
+  addProp({ k: 'marketSign', x: T16(65), y: T16(31) + 2, w: 52, h: 16, solidBox: [T16(65), T16(31) + 12, 52, 6] });
+  MKT.audience = [[1484, 900], [1508, 904], [1540, 900], [1566, 904], [1592, 900], [1520, 930], [1560, 932]];
+  MKT.kiosks = KIOSKS;
+}
+
 
 /* ------------------------------------------------ va chạm */
 function solidAt(px, py) {

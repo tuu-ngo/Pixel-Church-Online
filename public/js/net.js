@@ -96,7 +96,7 @@ const Net = (() => {
         if (mode === 'local' && now - p.seen > 6000) { peers.delete(k); emit('leave', p); continue; }
         const dx = p.rx - p.x, dy = p.ry - p.y, d = Math.hypot(dx, dy);
         if (d > 80) { p.x = p.rx; p.y = p.ry; } else { const k2 = Math.min(1, dt * 10); p.x += dx * k2; p.y += dy * k2; }
-        p.animT += dt; if (p.mv && p.animT > .14) { p.animT = 0; p.frame = (p.frame + 1) % 4; } if (!p.mv) p.frame = 0;
+        p.animT += dt; if (p.mv && p.animT > .075) { p.animT = 0; p.frame = (p.frame + 1) % 8; } if (!p.mv) p.frame = 0;
         if (p.bubbleT > 0) p.bubbleT -= dt;
       }
     },

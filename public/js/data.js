@@ -215,5 +215,225 @@ function liturgy(date) {
     hex: COLORS[color], colorName: COLOR_NAME[color] };
 }
 
+/* ------------------------------------------------------------------ Lễ hội Giáng Sinh
+   Game luôn ở trong lễ hội Giáng Sinh: phụng vụ Giáng Sinh, chợ mở cả ngày lẫn đêm,
+   sân khấu chạy chương trình nối tiếp theo giây thật (dùng chung đồng hồ khi chơi online). */
+function festLit(date) {
+  const l = liturgy(new Date(ymd(date).getFullYear(), 11, 25));
+  return Object.assign({}, l, { label: 'Lễ hội Giáng Sinh' });
+}
+const SHOW_CYCLE = 540;
+const SHOW = [
+  { id: 'intro', s: 0, e: 20, name: 'Dẫn chương trình chào khán giả' },
+  { id: 'play', s: 20, e: 170, name: 'Diễn nguyện Giáng Sinh của thiếu nhi' },
+  { id: 'rest', s: 170, e: 195, name: 'Giải lao' },
+  { id: 'carol', s: 195, e: 375, name: 'Ca đoàn Cêcilia hát thánh ca' },
+  { id: 'draw', s: 375, e: 425, name: 'Bốc thăm may mắn' },
+  { id: 'dance', s: 425, e: 510, name: 'Thiếu nhi múa «Jingle Bells»' },
+  { id: 'rest', s: 510, e: 540, name: 'Giải lao' },
+];
+function showAt(sec) {
+  const t = ((sec % SHOW_CYCLE) + SHOW_CYCLE) % SHOW_CYCLE, i = SHOW.findIndex(p => t >= p.s && t < p.e);
+  const cur = SHOW[i], nx = SHOW.slice(i + 1).concat(SHOW).find(p => p.id !== 'rest');
+  return { t, cur, p: (t - cur.s) / (cur.e - cur.s), left: cur.e - t, next: nx, cycle: Math.floor(sec / SHOW_CYCLE) };
+}
+
+/* Món bán ở chợ. food: năng lượng; drink: là đồ uống; peace: bình an; give: tặng được cho các em Mái ấm;
+   use: cách dùng trong túi đồ (hold, wear, ring, shake, rosary, card, hang, creche, photo) */
+const XITEMS = {
+  // ăn
+  chestnut: { name: 'Hạt dẻ rang', icon: '🌰', price: 20000, food: 25 },
+  potato: { name: 'Khoai lang nướng', icon: '🍠', price: 15000, food: 20 },
+  corn: { name: 'Bắp nướng mỡ hành', icon: '🌽', price: 15000, food: 20 },
+  sausage: { name: 'Xúc xích nướng', icon: '🌭', price: 20000, food: 25 },
+  banhtrang: { name: 'Bánh tráng nướng', icon: '🍕', price: 20000, food: 25 },
+  bao: { name: 'Bánh bao nóng', icon: '🥟', price: 15000, food: 30 },
+  xoi: { name: 'Xôi gà', icon: '🍙', price: 25000, food: 40 },
+  soup: { name: 'Súp cua', icon: '🥣', price: 20000, food: 25, peace: 1 },
+  banhcanh: { name: 'Bánh canh chả cá', icon: '🍜', price: 35000, food: 45 },
+  crepe: { name: 'Bánh crepe sô-cô-la', icon: '🥞', price: 30000, food: 25, peace: 2 },
+  waffle: { name: 'Bánh waffle mật ong', icon: '🧇', price: 25000, food: 25 },
+  cane: { name: 'Kẹo gậy Giáng Sinh', icon: '🍭', price: 10000, food: 5, give: true },
+  cotton: { name: 'Kẹo bông gòn', icon: '🍥', price: 15000, food: 8, peace: 2, give: true },
+  popcorn: { name: 'Bỏng ngô bơ', icon: '🍿', price: 20000, food: 15 },
+  buche: { name: 'Bánh khúc cây Giáng Sinh', icon: '🍰', price: 35000, food: 35, peace: 4 },
+  gingerman: { name: 'Bánh quy người gừng', icon: '🍪', price: 12000, food: 10, give: true },
+  garlicbread: { name: 'Bánh mì bơ tỏi', icon: '🥖', price: 15000, food: 40 },
+  fishball: { name: 'Cá viên chiên', icon: '🍢', price: 15000, food: 20 },
+  flan: { name: 'Bánh flan', icon: '🍮', price: 12000, food: 12, peace: 1 },
+  che: { name: 'Chè ba màu', icon: '🍧', price: 15000, food: 15 },
+  fruit: { name: 'Ly trái cây dầm', icon: '🍓', price: 25000, food: 18, peace: 1 },
+  icecream: { name: 'Kem que', icon: '🍦', price: 10000, food: 8, peace: 1 },
+  candy: { name: 'Kẹo Giáng Sinh', icon: '🍬', price: 0, food: 5, give: true },
+  // uống
+  cocoa: { name: 'Ca cao nóng', icon: '☕', price: 20000, food: 20, peace: 3, drink: true },
+  ginger: { name: 'Trà gừng', icon: '🍵', price: 15000, food: 15, peace: 2, drink: true },
+  soy: { name: 'Sữa đậu nành nóng', icon: '🥛', price: 10000, food: 15, drink: true },
+  milktea: { name: 'Trà sữa trân châu', icon: '🧋', price: 30000, food: 20, peace: 2, drink: true },
+  peachtea: { name: 'Trà đào cam sả', icon: '🍹', price: 30000, food: 15, peace: 2, drink: true },
+  sugarcane: { name: 'Nước mía', icon: '🥤', price: 12000, food: 15, drink: true },
+  orange: { name: 'Nước cam vắt', icon: '🍊', price: 20000, food: 15, drink: true },
+  // đồ vật
+  orn: { name: 'Quả châu', icon: '🔴', price: 10000, use: 'hang', desc: 'treo lên cây thông giữa chợ' },
+  star: { name: 'Đèn ngôi sao', icon: '⭐', price: 45000, use: 'hold', desc: 'cầm đi chơi tối hoặc treo lên cây thông' },
+  paperlantern: { name: 'Lồng đèn giấy đỏ', icon: '🏮', price: 35000, use: 'hold', desc: 'cầm trên tay, sáng khi trời tối' },
+  balloon: { name: 'Bóng bay', icon: '🎈', price: 15000, use: 'hold', give: true, desc: 'cầm trên tay hoặc tặng các em' },
+  hat: { name: 'Mũ ông già Noel', icon: '🎅', price: 25000, use: 'wear', desc: 'đội lên đầu cho có không khí' },
+  jbell: { name: 'Chuông leng keng', icon: '🔔', price: 20000, use: 'ring', desc: 'lắc nghe vui tai' },
+  globe: { name: 'Quả cầu tuyết', icon: '🔮', price: 60000, use: 'shake', desc: 'lắc lên xem tuyết rơi quanh hang đá nhỏ' },
+  musicbox: { name: 'Hộp nhạc Giáng Sinh', icon: '🎶', price: 90000, use: 'music', desc: 'mở nắp nghe «Jingle Bells»' },
+  card: { name: 'Thiệp Giáng Sinh', icon: '💌', price: 10000, use: 'card', desc: 'viết lời chúc gửi gia đình' },
+  scarf: { name: 'Khăn len', icon: '🧣', price: 60000, give: true, desc: 'quà ấm áp cho người nghèo' },
+  mitten: { name: 'Găng tay len', icon: '🧤', price: 40000, give: true, desc: 'các bà hội Mân Côi đan' },
+  teddy: { name: 'Gấu bông', icon: '🧸', price: 70000, give: true, desc: 'món quà các em nhỏ thích nhất' },
+  train: { name: 'Tàu hỏa gỗ', icon: '🚂', price: 80000, give: true, desc: 'đồ chơi gỗ thủ công' },
+  candle2: { name: 'Nến thơm quế', icon: '🕯', price: 40000, desc: 'mùi quế và cam, thơm cả nhà' },
+  poinsettia: { name: 'Chậu hoa trạng nguyên', icon: '🌺', price: 50000, desc: 'loài hoa của mùa Giáng Sinh' },
+  doorwreath: { name: 'Vòng hoa treo cửa', icon: '🎍', price: 55000, desc: 'treo cửa nhà đón Giáng Sinh' },
+  gift: { name: 'Túi quà bác ái', icon: '🎁', price: 30000, charity: 3, give: true, desc: 'tặng các em Mái ấm hoặc ông lão ở cổng' },
+  lamb: { name: 'Tượng chiên nhỏ', icon: '🐑', price: 25000, use: 'creche', desc: 'đặt vào hang đá Giáng Sinh trước nhà thờ' },
+  crecheset: { name: 'Bộ hang đá mini', icon: '🛖', price: 120000, desc: 'mang về bày ở nhà' },
+  kidsbible: { name: 'Sách Kinh Thánh thiếu nhi', icon: '📕', price: 65000, give: true, desc: 'truyện tranh Kinh Thánh cho các em' },
+  rosary: { name: 'Tràng hạt gỗ', icon: '📿', price: 30000, use: 'rosary', desc: 'lần chuỗi Mân Côi' },
+  holycard: { name: 'Ảnh thánh Giáng Sinh', icon: '🖼', price: 5000, desc: 'ảnh Đức Mẹ bồng Chúa Hài Đồng' },
+  photo: { name: 'Ảnh kỷ niệm lễ hội', icon: '📸', price: 20000, use: 'photo', desc: 'tấm ảnh chụp ở góc ảnh Giáng Sinh' },
+  // món chợ Giáng Sinh châu Âu
+  pretzel: { name: 'Bánh xoắn Pretzel', icon: '🥨', price: 20000, food: 25 },
+  raclette: { name: 'Phô mai nướng Raclette', icon: '🧀', price: 45000, food: 40, peace: 1 },
+  flammkuchen: { name: 'Bánh nướng Flammkuchen', icon: '🍕', price: 40000, food: 40 },
+  reibekuchen: { name: 'Bánh khoai chiên sốt táo', icon: '🥔', price: 25000, food: 30 },
+  langos: { name: 'Bánh chiên Lángos', icon: '🫓', price: 30000, food: 35 },
+  mushroom: { name: 'Nấm xào bơ tỏi', icon: '🍄', price: 30000, food: 25 },
+  spaetzle: { name: 'Mì Spätzle phô mai', icon: '🍝', price: 40000, food: 45 },
+  almonds: { name: 'Hạnh nhân rang đường', icon: '🥜', price: 25000, food: 15, give: true },
+  trdelnik: { name: 'Bánh ống quế Trdelník', icon: '🥐', price: 35000, food: 25, peace: 1 },
+  lebkuchen: { name: 'Bánh tim gừng Lebkuchen', icon: '🍪', price: 20000, food: 10, give: true, peace: 1 },
+  stollen: { name: 'Bánh Stollen', icon: '🍞', price: 50000, food: 30, peace: 2 },
+  marzipan: { name: 'Kẹo hạnh nhân Marzipan', icon: '🐷', price: 20000, food: 8, give: true },
+  chocofruit: { name: 'Dâu nhúng sô-cô-la', icon: '🍓', price: 25000, food: 12, peace: 1 },
+  poffertjes: { name: 'Bánh Poffertjes', icon: '🥞', price: 30000, food: 20 },
+  churros: { name: 'Churros', icon: '🥖', price: 25000, food: 18 },
+  macaron: { name: 'Bánh macaron', icon: '🍬', price: 30000, food: 10, give: true },
+  berliner: { name: 'Bánh Berliner nhân mứt', icon: '🍩', price: 20000, food: 18 },
+  strudel: { name: 'Bánh táo Strudel', icon: '🥧', price: 35000, food: 25, peace: 1 },
+  cookies: { name: 'Bánh quy bơ Giáng Sinh', icon: '🍪', price: 30000, food: 12, give: true },
+  punch: { name: 'Punch trái cây nóng', icon: '🍷', price: 30000, food: 15, peace: 3, drink: true },
+  applecider: { name: 'Nước táo quế nóng', icon: '🍎', price: 25000, food: 15, peace: 2, drink: true },
+  whitechoc: { name: 'Sô-cô-la trắng nóng', icon: '☕', price: 30000, food: 20, peace: 2, drink: true },
+  coffee: { name: 'Cà phê sữa nóng', icon: '☕', price: 25000, food: 10, peace: 1, drink: true },
+  herbtea: { name: 'Trà thảo mộc mật ong', icon: '🫖', price: 25000, food: 10, peace: 3, drink: true },
+  honey: { name: 'Hũ mật ong rừng', icon: '🍯', price: 70000, give: true, desc: 'mật ong của các bác nuôi ong trong giáo xứ' },
+  jam: { name: 'Hũ mứt dâu', icon: '🍓', price: 45000, give: true, desc: 'mứt nhà làm, quà biếu ông bà' },
+  glassbird: { name: 'Chim thủy tinh treo cây', icon: '🐦', price: 35000, use: 'hang', desc: 'kẹp lên cành cây thông giữa chợ' },
+  strawstar: { name: 'Ngôi sao rơm', icon: '✴', price: 15000, use: 'hang', desc: 'sao rơm buộc chỉ đỏ, treo cây thông' },
+  beanie: { name: 'Mũ len chóp bông', icon: '🧶', price: 55000, give: true, desc: 'mũ len đan tay cho mùa đông' },
+  slippers: { name: 'Dép len đi trong nhà', icon: '🥿', price: 65000, give: true, desc: 'ấm chân đêm Giáng Sinh' },
+  nutcracker: { name: 'Lính kẹp hạt dẻ', icon: '💂', price: 95000, give: true, desc: 'tượng gỗ sơn tay, gác cửa nhà đón Giáng Sinh' },
+  smoker: { name: 'Tượng ông khói', icon: '🧔', price: 85000, desc: 'tượng gỗ đốt nhang thơm, khói bay ra từ tẩu' },
+  minipyramid: { name: 'Tháp quay Giáng Sinh mini', icon: '🎠', price: 150000, desc: 'thắp nến lên là cánh quạt quay, tượng hang đá chạy vòng' },
+  candlearch: { name: 'Đèn vòm nến', icon: '🕯', price: 120000, desc: 'vòm gỗ đặt bên cửa sổ, sáng như ánh nến' },
+  cuckoo: { name: 'Đồng hồ chim cúc cu', icon: '🕰', price: 180000, desc: 'mỗi giờ chú chim nhỏ lại ló ra chào' },
+  doll: { name: 'Búp bê vải', icon: '🪆', price: 60000, give: true, desc: 'búp bê khâu tay, váy hoa' },
+  puppet: { name: 'Con rối gỗ', icon: '🎎', price: 70000, give: true, desc: 'kéo dây là con rối nhảy múa' },
+  rockhorse: { name: 'Ngựa gỗ bập bênh mini', icon: '🐴', price: 90000, give: true, desc: 'đồ chơi gỗ cho các bé' },
+  spintop: { name: 'Con quay gỗ', icon: '🌀', price: 15000, give: true, desc: 'quay tít trên mặt bàn' },
+  stocking: { name: 'Bít tất đựng quà', icon: '🧦', price: 30000, give: true, desc: 'treo đầu giường chờ quà Giáng Sinh' },
+  angel: { name: 'Thiên thần gỗ', icon: '👼', price: 55000, desc: 'thiên thần cầm nến, đặt cạnh hang đá ở nhà' },
+  adventcal: { name: 'Lịch Mùa Vọng', icon: '📅', price: 45000, desc: 'mỗi ngày mở một ô cửa, đếm ngày chờ Chúa đến' },
+  adventwreath: { name: 'Vòng hoa Mùa Vọng', icon: '🕯', price: 85000, desc: 'bốn cây nến cho bốn tuần Mùa Vọng' },
+  holly: { name: 'Cành nhựa ruồi', icon: '🌿', price: 20000, desc: 'lá xanh quả đỏ, cắm bình trang trí' },
+  minitree: { name: 'Cây thông mini trong chậu', icon: '🌲', price: 80000, desc: 'cây thông nhỏ để bàn' },
+  beeswax: { name: 'Nến sáp ong', icon: '🕯', price: 40000, desc: 'cháy lâu, thơm mùi mật' },
+  soap: { name: 'Xà phòng thủ công', icon: '🧼', price: 30000, give: true, desc: 'mùi oải hương và quế' },
+  mug: { name: 'Cốc gốm Giáng Sinh', icon: '☕', price: 50000, give: true, desc: 'cốc gốm vẽ cây thông' },
+  cookiecutter: { name: 'Khuôn cắt bánh quy', icon: '⭐', price: 25000, desc: 'bộ khuôn ngôi sao, cây thông' },
+  bratapfel: { name: 'Táo nướng quế', icon: '🍎', price: 30000, food: 20, peace: 2 },
+  kaiserschmarrn: { name: 'Bánh Kaiserschmarrn mứt mận', icon: '🥞', price: 40000, food: 35 },
+  oliebollen: { name: 'Bánh rán Oliebollen', icon: '🍩', price: 25000, food: 20 },
+  panettone: { name: 'Bánh Panettone', icon: '🍞', price: 60000, food: 30, give: true },
+  nougat: { name: 'Kẹo nougat hạnh nhân', icon: '🍬', price: 25000, food: 8, give: true },
+  fondue: { name: 'Fondue sô-cô-la trái cây', icon: '🍫', price: 45000, food: 20, peace: 2 },
+  eggnog: { name: 'Sữa trứng nóng', icon: '🥛', price: 30000, food: 18, peace: 2, drink: true },
+  ironlantern: { name: 'Đèn lồng sắt', icon: '🏮', price: 75000, desc: 'đèn lồng sắt rèn, đặt nến bên trong' },
+  snowmanplush: { name: 'Người tuyết nhồi bông', icon: '⛄', price: 50000, give: true, desc: 'người tuyết mềm mại cho các bé' },
+  reindeer: { name: 'Tuần lộc nhồi bông', icon: '🦌', price: 60000, give: true, desc: 'tuần lộc mũi đỏ' },
+  earmuffs: { name: 'Bịt tai lông', icon: '🎧', price: 45000, give: true, desc: 'giữ ấm tai những đêm gió lạnh' },
+  pinecone: { name: 'Quả thông trang trí', icon: '🌰', price: 10000, use: 'hang', desc: 'phủ nhũ trắng, treo cây thông' },
+  puzzle: { name: 'Tranh ghép gỗ', icon: '🧩', price: 40000, give: true, desc: 'tranh ghép hang đá Bêlem' },
+  pierogi: { name: 'Bánh Pierogi nhân khoai', icon: '🥟', price: 35000, food: 35 },
+  candyapple: { name: 'Táo bọc đường đỏ', icon: '🍎', price: 20000, food: 10, give: true },
+  ginghouse: { name: 'Nhà bánh gừng mini', icon: '🏠', price: 80000, give: true, desc: 'ngôi nhà bánh gừng phủ kem, quà cho cả nhà' },
+  storybook: { name: 'Sách truyện Giáng Sinh', icon: '📗', price: 55000, give: true, desc: 'truyện kể đêm Chúa sinh ra ở Bêlem' },
+};
+/* Mỗi gian hàng bán đúng một món, không trùng nhau. [món, màu, có khói bếp]
+   Thứ tự khớp vị trí trong world.js (KIOSKS): 4 dãy phía bắc (mỗi dãy 20 gian), dãy y30, dãy y50 tây/đông, dãy y57.
+   Hai gian không bán hàng: ném vòng (ring) và ban tổ chức (info). */
+const STALLS = [
+  // dãy 1 — món nóng
+  ['chestnut', '#c8352e', 1], ['corn', '#e8a030', 1], ['sausage', '#a8392e', 1], ['banhtrang', '#d88a3a', 1], ['bao', '#5c8fd6', 1],
+  ['xoi', '#3f9a4a', 1], ['soup', '#2f6aa8', 1], ['fishball', '#c8652a', 1], ['garlicbread', '#8a5a32', 0], ['banhcanh', '#2f8a9a', 1], ['potato', '#7b3fa8', 1], ['pretzel', '#a8733f', 0], ['raclette', '#e8b83a', 1],
+  ['flammkuchen', '#c8352e', 1], ['reibekuchen', '#3f7a3a', 1], ['langos', '#d88a3a', 1], ['mushroom', '#8a5a32', 1], ['spaetzle', '#2f5aa8', 1], ['almonds', '#a8262c', 1], ['trdelnik', '#c8652a', 1],
+  // dãy 2 — bánh kẹo
+  ['crepe', '#e88fb4', 0], ['waffle', '#e8a030', 0], ['cane', '#c8352e', 0], ['cotton', '#d870a8', 0], ['popcorn', '#e8c45a', 0],
+  ['buche', '#6e4a2c', 0], ['gingerman', '#a8733f', 0], ['lebkuchen', '#a8262c', 0], ['stollen', '#3f7a3a', 0], ['marzipan', '#e88fb4', 0], ['chocofruit', '#6e3a28', 0], ['poffertjes', '#2f6aa8', 0], ['churros', '#c8652a', 0],
+  ['macaron', '#b06ad8', 0], ['berliner', '#c8352e', 0], ['strudel', '#8a5a32', 0], ['cookies', '#3f9a4a', 0], ['flan', '#e8b83a', 0], ['che', '#3f9a8a', 0], ['icecream', '#5cb8d6', 0],
+  // dãy 3 — đồ uống và đồ trang trí
+  ['cocoa', '#3f7a3a', 1], ['ginger', '#a8733f', 1], ['milktea', '#9a6ad8', 0], ['peachtea', '#e8803a', 0], ['sugarcane', '#4aa84a', 0],
+  ['soy', '#5c8fd6', 1], ['orange', '#e8803a', 0], ['punch', '#a8262c', 1], ['applecider', '#c8652a', 1], ['whitechoc', '#8a5a32', 1], ['coffee', '#5a3a24', 1], ['herbtea', '#3f9a4a', 1], ['fruit', '#e86a3a', 0],
+  ['honey', '#e8a030', 0], ['jam', '#c8352e', 0], ['orn', '#a8262c', 0], ['glassbird', '#2f6aa8', 0], ['star', '#c8a020', 0], ['strawstar', '#c8a040', 0], ['paperlantern', '#c8352e', 0],
+  // dãy 4 — quà thủ công
+  ['hat', '#a8262c', 0], ['beanie', '#2f5aa8', 0], ['scarf', '#7b3fa8', 0], ['mitten', '#c8352e', 0], ['slippers', '#a8262c', 0],
+  ['jbell', '#3f7a3a', 0], ['globe', '#2f5aa8', 0], ['musicbox', '#6e3a98', 0], ['nutcracker', '#a8262c', 0], ['smoker', '#3f7a3a', 0], ['minipyramid', '#c8a020', 0], ['candlearch', '#8a5a32', 0], ['cuckoo', '#6e4a2c', 0],
+  ['teddy', '#8a5a32', 0], ['doll', '#e88fb4', 0], ['puppet', '#2f6aa8', 0], ['train', '#a8262c', 0], ['rockhorse', '#c8652a', 0], ['spintop', '#e8a030', 0], ['stocking', '#c8352e', 0],
+  // dãy y30 — thiệp, hang đá, góc ảnh, ném vòng, ban tổ chức
+  ['card', '#5c8fd6', 0], ['info', '#2f6aa8', 0], ['photo', '#e88a2a', 0], ['ring', '#c8a020', 0], ['lamb', '#6e5a8a', 0], ['crecheset', '#8a5a32', 0], ['rosary', '#8a3a2a', 0], ['holycard', '#2f5aa8', 0],
+  // dãy y50 phía tây
+  ['gift', '#d86a9a', 0], ['kidsbible', '#a8262c', 0], ['angel', '#c8a020', 0], ['adventcal', '#3f7a3a', 0],
+  // dãy y50 phía đông
+  ['adventwreath', '#6e3a98', 0], ['doorwreath', '#3f7a3a', 0], ['poinsettia', '#3f9a4a', 0], ['holly', '#2f6a3a', 0], ['minitree', '#3f7a3a', 0],
+  // dãy y57 phía đông
+  ['candle2', '#c8652a', 0], ['beeswax', '#e8a030', 0], ['soap', '#9a6ad8', 0], ['mug', '#c8352e', 0], ['cookiecutter', '#8a8e98', 0], ['balloon', '#3a8ad8', 0],
+  // dãy y30 phía tây
+  ['bratapfel', '#a8262c', 1], ['kaiserschmarrn', '#8a5a32', 1], ['oliebollen', '#e8a030', 1], ['panettone', '#2f5aa8', 0], ['nougat', '#9a6ad8', 0],
+  // dãy y57 phía tây
+  ['fondue', '#6e3a28', 1], ['eggnog', '#e8b83a', 1], ['ironlantern', '#4a4e58', 0],
+  // dãy y57 hai bên tháp quay
+  ['snowmanplush', '#5cb8d6', 0], ['reindeer', '#8a5a32', 0], ['earmuffs', '#d870a8', 0], ['pinecone', '#6e4426', 0], ['puzzle', '#3f9a4a', 0],
+  // hai gian mỗi bên tháp quay
+  ['pierogi', '#c8652a', 1], ['candyapple', '#c8352e', 0], ['ginghouse', '#a8733f', 0], ['storybook', '#3f7a3a', 0],
+];
+const XSHOPS = {};
+for (const [id, c, smoke] of STALLS) {
+  if (id === 'info') XSHOPS[id] = { title: 'Ban tổ chức lễ hội', info: true, emb: 'info', c };
+  else if (id === 'ring') XSHOPS[id] = { title: 'Ném vòng trúng thưởng', game: true, emb: 'ring', c, price: 10000 };
+  else XSHOPS[id] = { title: XITEMS[id].name, items: [id], emb: id, c, smoke: !!smoke, donate: id === 'gift', price: XITEMS[id].price };
+}
+const XVENDOR_NAMES = ['Cô Hạnh', 'Chú Tám', 'Chị Ngọc', 'Bà Ba', 'Cô Tư', 'Anh Phúc', 'Chị Mơ', 'Bác Hòa', 'Anh Bin', 'Cô Thu', 'Chị Út', 'Anh Khoa', 'Chị Vy', 'Chú Hùng', 'Bà Năm', 'Cô Duyên',
+  'Chị Lan', 'Ông Sáu', 'Bà Kim', 'Chú Lực', 'Anh Tí', 'Chị Thảo', 'Cô Liên', 'Anh Quân', 'Bác Sáu', 'Ông Bảy', 'Chị Hiền', 'Cô Mai', 'Anh Duy', 'Chú Bảo', 'Chị Hằng', 'Cô Nga', 'Anh Tuấn', 'Chị Trâm', 'Bà Tám',
+  'Chú Long', 'Cô Yến', 'Anh Sơn', 'Chị Nhung', 'Bác Ninh', 'Cô Hoa', 'Anh Lâm', 'Chị Thu', 'Chú Vinh', 'Cô Diệp', 'Anh Hải', 'Chị My', 'Bà Sáu',
+  'Cô Loan', 'Chú Thành', 'Chị Xuân', 'Anh Đức', 'Bà Chín', 'Cô Phượng', 'Chú Định', 'Chị Ánh', 'Anh Hưng', 'Bác Tư', 'Cô Hương', 'Anh Kiên', 'Chị Bích', 'Ông Hai', 'Cô Trinh', 'Chú Tâm',
+  'Chị Oanh', 'Anh Lộc', 'Bà Mười', 'Cô Thanh', 'Chú Phát', 'Chị Ngân', 'Anh Toản', 'Cô Kiều', 'Bác Lành', 'Chị Huyền', 'Anh Khải', 'Cô Thắm', 'Chú Nhân', 'Chị Quế', 'Anh Thịnh', 'Bà Hai',
+  'Cô Lụa', 'Chú Sang', 'Chị Mến', 'Anh Vũ', 'Cô Gấm', 'Chú Lợi', 'Chị Tuyết', 'Anh Phong', 'Bà Út', 'Cô Thoa', 'Chú Khánh', 'Chị Dung', 'Anh Trí', 'Cô Ngà', 'Ông Tư', 'Chị Hoài', 'Anh Bảo', 'Cô Sương', 'Chú Đạt',
+  'Cô Nhàn', 'Chú Hiếu', 'Chị Yên', 'Anh Thông', 'Bà Lý', 'Cô Ly', 'Chú Mạnh', 'Chị Tâm', 'Anh Nghĩa', 'Bác Hạnh', 'Cô Vân', 'Anh Cường', 'Chị Thủy', 'Ông Năm', 'Cô Hồng', 'Chú Toàn', 'Chị Na'];
+const XM_LINES = {
+  food: ['Nóng hổi đây, ăn thử đi con!', 'Mới ra lò, thơm lắm!', 'Lễ hội mà, ăn cho vui!', 'Mua hai tặng thêm nụ cười nha!'],
+  drink: ['Ly ca cao nóng cho ấm bụng nè!', 'Mát lạnh đây, uống không con?', 'Uống một ly rồi đi xem văn nghệ nha.'],
+  goods: ['Quà Giáng Sinh đẹp lắm, xem thử đi con!', 'Đồ làm tay hết đó.', 'Mua về tặng người thân là hết ý.', 'Lựa thoải mái nha!'],
+  charity: ['Tiền bán hàng ở đây gửi tặng các gia đình khó khăn dịp Giáng Sinh.', 'Một túi quà nhỏ, một niềm vui lớn.'],
+  info: ['Sân khấu có chương trình suốt ngày, xem lịch ở đây nha.', 'Chúc con một mùa Giáng Sinh an lành!'],
+  game: ['Ném trúng ba vòng là có gấu bông!', 'Thử vận may không con?'],
+  photo: ['Đứng vào khung ảnh, cười lên nào!', 'Chụp một tấm kỷ niệm lễ hội nha!'],
+  shopper: ['Chợ năm nay vui quá!', 'Mua cho con bé cái đèn ngôi sao.', 'Cây thông to ghê!', 'Ly ca cao này ngon thật.', 'Đông vui ghê!', 'Đi xem văn nghệ không?', 'Bánh tráng nướng ngon dữ!', 'Để mua cái mũ Noel đã.', 'Mừng Chúa Giáng Sinh!', 'Ủa, hết kẹo bông rồi hả?'],
+  santa: ['Ho ho ho! Chúc con Giáng Sinh an lành!', 'Con có ngoan không nào?', 'Nhớ đi lễ Giáng Sinh nha con!'],
+  homekid: ['Con chào cô chú ạ!', 'Cây thông đẹp quá!', 'Tụi con ở Mái ấm Hoa Hồng.'],
+  anna: ['Sơ dẫn các em Mái ấm ra chợ chơi Giáng Sinh.', 'Các em vui lắm khi được quan tâm.'],
+  mc: ['Mọi người ơi, lại gần sân khấu nào!', 'Chúc cả giáo xứ một mùa Giáng Sinh thánh thiện!'],
+  carol: ['♪', '♪ ♫', 'Gloria!'],
+  teacher: ['Gấp năm cánh sao cho đều tay nha.', 'Dán giấy kiếng thật khéo, đèn mới sáng đẹp.'],
+  busker: ['♪ Jingle bells, jingle bells… ♪', '♪ ♫', 'Cảm ơn cả nhà!'],
+  balloonman: ['Bóng bay đây! Bóng bay đây!', 'Mua bóng cho bé đi anh chị ơi!'],
+};
+function shopLines(kind) { const d = XITEMS[kind]; return kind === 'ring' ? XM_LINES.game : XM_LINES[kind] || (!d ? XM_LINES.goods : d.drink ? XM_LINES.drink : d.food ? XM_LINES.food : XM_LINES.goods); }
+
 function fmtMoney(n) { return n.toLocaleString('vi-VN') + '₫'; }
 function fmtDate(d) { return DOW_VN[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }
